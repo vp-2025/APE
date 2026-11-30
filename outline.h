@@ -63,6 +63,10 @@ public:
 	void onItemExpanded(const NMTREEVIEWW* p, CSciWrapper& sci); // by the user: folds the editor (m_bSyncFold); with Shift also the children
 	void ExpandAll(bool bExpand);    // only the tree: !m_bSyncFold
 	LRESULT onCustomDraw(NMTVCUSTOMDRAW* pCD); // the items as their lines in the editor
+	// the whole row of the item: the selected one is tinted from the left edge to the right one,
+	// the tree repaints only its text when the selection or the focus changes
+	void InvalidateRow(HTREEITEM h);
+	void InvalidateSelRow() { InvalidateRow(TreeView_GetSelection(m_hWnd)); }
 private:
 	void drawStyled(NMTVCUSTOMDRAW* pCD, const vector<CRun>& runs);
 	COLORREF treeBack();          // the background color of the tree

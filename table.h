@@ -1,11 +1,14 @@
 #pragma once
 
 #include "sci.h"
+#include <set>
 
 // Table: the current file as a table, View > Table; a list view at the bottom of the main window, above the search results
-// every line of the file is a row (row == line), the cells are separated by \t, ';' or ',' (auto-detected or chosen)
+// every line of the file is a row, the cells are separated by \t, ';' or ',' (auto-detected or chosen)
+// the first line can be the names of the columns (the popup menu, per file): it is the header then, not a row;
+// so a row (an item of the list) is the line row+m_first; the public methods take/return lines, except selRow()
 // "quoted" cells can contain the separator, "" is a quote
-// the header of a column is its 1-based index; the list is virtual (LVS_OWNERDATA): the cells are split when shown
+// the header of a column is its 1-based index or its name; the list is virtual (LVS_OWNERDATA): the cells are split when shown
 // one cell is selected (not the whole row): the row is the selected item, the column is m_selCol, drawn by NM_CUSTOMDRAW;
 // Left/Right move the cell, the caret in the editor selects its cell
 // Ctrl+click on a cell selects its text in the editor; Escape closes the table
@@ -23,14 +26,17 @@ private:
 	bool m_bAnsi{};      // the encoding of the editor: ANSI is not utf-8 in Scintilla
 	char m_sep{'\t'};    // the separator in use
 	int m_cols{};
-	int m_rows{};
+	int m_rows{};         // the items of the list: the lines without the header line
+	int m_first{};        // 1: the first line is the header, the item i is the line i+1
+	std::set<HWND> m_headerLine; // the editors, whose first line is the header
 	bool m_bFilling{};
 	// the styles of the editor, read when first used; cleared by Fill() and applyTheme()
 	struct CAttr { bool bInit; COLORREF fore, back; bool bBack; int font; } m_attrs[256]{};
 	HFONT m_hFonts[4]{}; // [bold | italic<<1]; [0] is not used: the font of the list
 	const CAttr& attr(int style);
-	void drawCell(HDC hDC, int row, int col, COLORREF back, COLORREF foreSel); // foreSel -1: the colors of the styles
-	void drawLineNo(HDC hDC, int row, bool bCurRow);
+	void drawCell(HDC hDC, int row, int col, COLORREF back, COLORREF foreSel); // row: the item; foreSel -1: the colors of the styles
+	void drawLineNo(HDC hDC, int row, bool bCurRow); // row: the item
+	wstring columnName(int col); // the header line on: the cell of the first line, else (or empty) the 1-based index
 	vector<int> dataOrder(); // the data columns by the display order of the list (the columns can be dragged)
 	int lineNoWidth();
 	// cache: the last split line, LVN_GETDISPINFO asks for all the cells of a row one by one
@@ -71,7 +77,11 @@ public:
 	void onSciClosed(HWND hSci);
 	// the cell of the line and the byte offset in the line (-1: the column is kept), scrolled into view; the editor is not moved
 	void SelectCell(int line, int offset = -1);
-	int selRow() const { return ListView_GetNextItem(m_hWnd, -1, LVNI_FOCUSED); }
+	int selRow() const { return ListView_GetNextItem(m_hWnd, -1, LVNI_FOCUSED); } // the item, not the line
+	int selLine() const { int i = selRow(); return i < 0 ? -1 : i + m_first; }
+	int LineOfItem(int item) const { return item < 0 ? -1 : item + m_first; }
+	bool isHeaderLine(HWND hSci) const { return m_headerLine.count(hSci) > 0; }
+	void SetHeaderLine(HWND hSci, bool b) { if( b ) m_headerLine.insert(hSci); else m_headerLine.erase(hSci); } // then Fill()
 	int selCol() const { return m_selCol; }
 	void SetSelCol(int col);     // + scrolled into view
 	void MoveSelCol(int delta);  // Left/Right: by the display order of the columns
@@ -82,6 +92,6 @@ private:
 public:
 
 	// the cell of the editor text: positions in the editor; false if there is no such cell
-	bool GetCellRange(CSciWrapper& sci, int row, int col, int& p1, int& p2);
+	bool GetCellRange(CSciWrapper& sci, int line, int col, int& p1, int& p2);
 	void onGetDispInfo(NMLVDISPINFOW* pDI);
 };

@@ -265,6 +265,7 @@
 #define ID_TABLE_SEP_SEMICOLON          33670
 #define ID_TABLE_SEP_COMMA              33671
 #define ID_TABLE_REFRESH                33672
+#define ID_TABLE_HEADERLINE             33673
 
 // Next default values for new objects
 // 
@@ -272,7 +273,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NO_MFC                     1
 #define _APS_NEXT_RESOURCE_VALUE        231
-#define _APS_NEXT_COMMAND_VALUE         33673
+#define _APS_NEXT_COMMAND_VALUE         33674
 #define _APS_NEXT_CONTROL_VALUE         1043
 #define _APS_NEXT_SYMED_VALUE           110
 #endif

@@ -1646,6 +1646,11 @@ LRESULT CEditor::WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 			return DefWindowProcW(hWnd, msg, wParam, lParam);
 		break;
 
+	case WM_FOCUS_EDITOR:
+		if( CTabPage* pPage = GetCurPage() )
+			::SetFocus( pPage->sci.hWnd() );
+		break;
+
 	case WM_RESULTS_KEY:
 		if( wParam==VK_RETURN ) {
 			if( !m_results.Cur() || m_results.Cur()->ToggleFoldAtCaret() ) // on a file: collapse/expand

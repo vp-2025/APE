@@ -104,11 +104,11 @@ LRESULT CEditor::onNotificationTable( NMHDR* pNMHdr ) {
 				break;
 			// Ctrl+click toggles the selection: the clicked row stays selected
 			ListView_SetItemState( hList, hti.iItem, LVIS_SELECTED|LVIS_FOCUSED, LVIS_SELECTED|LVIS_FOCUSED );
-			onTableGoto( hti.iItem, hti.iSubItem-1, bDbl ); // iSubItem: the list column, also if the columns are reordered; 0: the line number -> the line
+			onTableGoto( m_table.LineOfItem(hti.iItem), hti.iSubItem-1, bDbl ); // the item -> the line; iSubItem: the list column, also if the columns are reordered; 0: the line number -> the line
 		}
 		return TRUE;
 	case NM_RETURN: // the selected cell
-		onTableGoto( m_table.selRow(), m_table.selCol(), true );
+		onTableGoto( m_table.selLine(), m_table.selCol(), true );
 		return TRUE;
 	case LVN_KEYDOWN:
 		if( ((NMLVKEYDOWN*)pNMHdr)->wVKey==VK_ESCAPE ) { // close the table, the focus goes to the editor
@@ -165,6 +165,9 @@ void CEditor::onPopupTable( int x, int y ) {
 	popup.Append( ID_TABLE_SEP_SEMICOLON, tr(sepNames[1]) );
 	popup.Append( ID_TABLE_SEP_COMMA, tr(sepNames[2]) );
 	popup.Check( ID_TABLE_SEP_AUTO+m_table.m_sepMode, true );
+	popup.AppendSeparator();
+	popup.Append( ID_TABLE_HEADERLINE, tr(L"First Line as Column Names"), m_table.hSci()!=nullptr );
+	popup.Check( ID_TABLE_HEADERLINE, m_table.isHeaderLine(m_table.hSci()) );
 //	popup.AppendSeparator();
 //	popup.Append( ID_TABLE_REFRESH, tr(L"Refresh") );
 	popup.AppendSeparator();
@@ -173,6 +176,10 @@ void CEditor::onPopupTable( int x, int y ) {
 	switch( cmd ) {
 	case ID_TABLE_SEP_AUTO: case ID_TABLE_SEP_TAB: case ID_TABLE_SEP_SEMICOLON: case ID_TABLE_SEP_COMMA:
 		m_table.m_sepMode = cmd-ID_TABLE_SEP_AUTO;
+		FillTable();
+		break;
+	case ID_TABLE_HEADERLINE: // for this file
+		m_table.SetHeaderLine( m_table.hSci(), !m_table.isHeaderLine(m_table.hSci()) );
 		FillTable();
 		break;
 //	case ID_TABLE_REFRESH: FillTable(); break;

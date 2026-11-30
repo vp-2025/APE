@@ -83,6 +83,11 @@ LRESULT CEditor::onNotificationOutline( NMHDR* pNMHdr ) {
 	switch( pNMHdr->code ) {
 	case TVN_SELCHANGEDA:
 	case TVN_SELCHANGEDW: // arrows or click: the line is selected, the focus stays in the outline
+		{ // also by SelectLine(): the old row is not tinted any more, the new one is
+			auto* p = (NMTREEVIEWW*)pNMHdr; // itemOld/itemNew.hItem: the same in the A and W structures
+			m_outline.InvalidateRow( p->itemOld.hItem );
+			m_outline.InvalidateRow( p->itemNew.hItem );
+		}
 		if( m_outline.m_bSelectLine && !m_outline.isFilling() && ((NMTREEVIEWW*)pNMHdr)->action!=TVC_UNKNOWN )
 			onOutlineGoto( false );
 		break;
@@ -94,6 +99,10 @@ LRESULT CEditor::onNotificationOutline( NMHDR* pNMHdr ) {
 		break;
 	case NM_SETFOCUS: // the editor tabs and the results tabs are grey
 		SetActiveTabs( viewOutline );
+		m_outline.InvalidateSelRow(); // the selection: strong now
+		break;
+	case NM_KILLFOCUS:
+		m_outline.InvalidateSelRow(); // the selection: light now
 		break;
 	case NM_CUSTOMDRAW: // the comments as in the editor
 		return m_outline.onCustomDraw( (NMTVCUSTOMDRAW*)pNMHdr );
@@ -127,6 +136,7 @@ LRESULT CEditor::onNotificationOutline( NMHDR* pNMHdr ) {
 				break;
 		}
 		onOutlineGoto( true );
+		::PostMessage( m_hWnd, WM_FOCUS_EDITOR, 0, 0 ); // again, when the tree is done with the double-click
 		return TRUE;
 	case NM_RETURN:
 		onOutlineGoto( true );
@@ -157,7 +167,10 @@ void CEditor::onOutlineGoto( bool bFocus ) {
 	if( vis<first || vis>=first+sci.LinesOnScreen() ) // not at the edge of the editor: a third from the top
 		sci.SetFirstVisibleLine( max(vis-sci.LinesOnScreen()/3, 0) );
 	sci.SetSel( p2, p1 ); // the whole line, the caret at its start: no horizontal scroll
-	::SetFocus( bFocus ? sci.hWnd() : m_outline.hWnd() );
+	if( bFocus )
+		::SetFocus( sci.hWnd() );
+	// else: a click, Ctrl+click or an arrow in the outline, it has the focus already; not set again:
+	// NM_CLICK of a double-click would take the focus back from the editor
 }
 
 void CEditor::onPopupOutline( int x, int y ) {

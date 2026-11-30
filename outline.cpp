@@ -418,21 +418,23 @@ LRESULT COutline::onCustomDraw(NMTVCUSTOMDRAW* pCD) {
 			drawStyled(pCD, vector<CRun>{{(int)ItemText(h).size(), (COLORREF)-1, 0, false, 0}});
 		return CDRF_DODEFAULT;
 	}
-	case CDDS_ITEMPREPAINT: { // the selected item: its whole row is tinted, under the lines and the buttons of the tree
+	case CDDS_ITEMPREPAINT: { // the styled items and the selected one: drawn over the tree's text
 		auto h = (HTREEITEM)pCD->nmcd.dwItemSpec;
-		bool bSel = isSelected(h);
-		if( bSel ) {
-			CRect r;
-			if( TreeView_GetItemRect(m_hWnd, h, &r, FALSE) ) {
-				SetBkColor(pCD->nmcd.hdc, g_theme.rowBack(treeBack()));
-				ExtTextOutW(pCD->nmcd.hdc, 0, 0, ETO_OPAQUE, &r, nullptr, 0, nullptr);
-			}
-			pCD->clrTextBk = g_theme.rowBack(treeBack()); // the tree's own text, until it is drawn over
-		}
-		return bSel || m_styled.count(h) ? CDRF_NOTIFYPOSTPAINT : CDRF_DODEFAULT;
+		return isSelected(h) || m_styled.count(h) ? CDRF_NOTIFYPOSTPAINT : CDRF_DODEFAULT;
 	}
 	}
 	return CDRF_DODEFAULT;
+}
+
+void COutline::InvalidateRow(HTREEITEM h) {
+	RECT r;
+	if( h && TreeView_GetItemRect(m_hWnd, h, &r, FALSE) ) { // FALSE: the whole line of the item
+		RECT rc;
+		::GetClientRect(m_hWnd, &rc);
+		r.left = rc.left;
+		r.right = rc.right;
+		InvalidateRect(m_hWnd, &r, FALSE);
+	}
 }
 
 COLORREF COutline::treeBack() {
@@ -453,7 +455,7 @@ void COutline::drawStyled(NMTVCUSTOMDRAW* pCD, const vector<CRun>& runs) {
 	r.right = rc.right; // a bold run is wider than the text of the tree
 	bool bSel = isSelected(h);
 	bool bFocus = ::GetFocus() == m_hWnd;
-	COLORREF clrBack = bSel ? g_theme.rowBack(treeBack()) : treeBack();
+	COLORREF clrBack = treeBack(); // the selection is only behind the text, not the whole row
 	COLORREF clrText = TreeView_GetTextColor(m_hWnd);
 	if( clrText == (COLORREF)-1 )
 		clrText = GetSysColor(COLOR_WINDOWTEXT);

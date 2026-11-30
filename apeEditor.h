@@ -25,6 +25,10 @@
 
 extern int TOOLBAR_H, STATUSBAR_H, TAB_H; // the heights of the bars, apeEditor.cpp
 
+// posted to the main window: the focus to the current editor, after a pane has finished its mouse messages
+// (a double-click in the outline: the tree takes the focus back while it handles the click)
+#define WM_FOCUS_EDITOR (WM_USER+11)
+
 class CEditor : public CWindow {
 	CReBar m_rebar;
 	CToolbar m_toolbar;

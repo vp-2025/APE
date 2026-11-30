@@ -167,8 +167,27 @@ void CTable::Clear() {
 }
 
 void CTable::onSciClosed(HWND hSci) {
+	m_headerLine.erase(hSci);
 	if( hSci == m_hSci )
 		Clear();
+}
+
+wstring CTable::columnName(int col) {
+	if( m_first ) {
+		string sLine;
+		const vector<CCell>& rc = cells(0, &sLine);
+		if( col < (int)rc.size() && rc[col].end > rc[col].start ) {
+			string s = sLine.substr(rc[col].start, min(rc[col].end - rc[col].start, 200));
+			if( rc[col].bQuoted )
+				replaceStr(s, "\"\"", "\"");
+			wstring ws = utf2w(m_bAnsi ? a2utf(s) : s);
+			for( auto& ch : ws )
+				if( ch < ' ' )
+					ch = ' ';
+			return ws;
+		}
+	}
+	return to_wstring(col + 1);
 }
 
 void CTable::Fill(CSciWrapper& sci) {
@@ -184,13 +203,17 @@ void CTable::Fill(CSciWrapper& sci) {
 	m_cacheLine = -1;
 
 	// the rows: every line; the empty line after the last EOL is not a row
-	int rows = sci.GetLineCount();
-	if( rows > 1 && sci.PositionFromLine(rows - 1) == sci.GetLineEndPosition(rows - 1) )
-		rows--;
+	int lines = sci.GetLineCount();
+	if( lines > 1 && sci.PositionFromLine(lines - 1) == sci.GetLineEndPosition(lines - 1) )
+		lines--;
+	int first = isHeaderLine(m_hSci) ? 1 : 0; // the header line: not a row
+	bool bNewHeader = first != m_first;
+	m_first = first;
+	int rows = max(lines - m_first, 0);
 
 	int cols = 1;
 	vector<CCell> v;
-	forLines(m_hSci, min(rows, maxScanLines), [&](int, const char* s, int len) {
+	forLines(m_hSci, min(lines, maxScanLines), [&](int, const char* s, int len) {
 		splitBuf(s, len, m_sep, v);
 		cols = max(cols, (int)v.size());
 		return true;
@@ -198,15 +221,21 @@ void CTable::Fill(CSciWrapper& sci) {
 	cols = min(cols, maxCols);
 
 	::SendMessage(m_hWnd, WM_SETREDRAW, FALSE, 0);
-	if( bNewFile || bNewSep || cols != m_cols ) { // the columns again; else the widths, set by the user, are kept
+	if( bNewFile || bNewSep || bNewHeader || cols != m_cols ) { // the columns again; else the widths, set by the user, are kept
 		while( ListView_DeleteColumn(m_hWnd, 0) )
 			;
-		// the widths by the first rows
+		// the widths by the first rows (and by the names of the columns)
 		vector<int> widths(cols, g_dpi.scale(40));
 		int pad = g_dpi.scale(14);
+		if( m_first )
+			for( int c = 0; c < cols; c++ ) {
+				wstring ws = columnName(c);
+				int w = (int)::SendMessage(m_hWnd, LVM_GETSTRINGWIDTHW, 0, (LPARAM)ws.c_str()) + pad;
+				widths[c] = max(widths[c], min(w, g_dpi.scale(400)));
+			}
 		for( int row = 0; row < min(rows, 50); row++ ) {
 			string sLine;
-			const vector<CCell>& rc = cells(row, &sLine);
+			const vector<CCell>& rc = cells(row + m_first, &sLine);
 			for( int c = 0; c < (int)rc.size() && c < cols; c++ ) {
 				string s = sLine.substr(rc[c].start, min(rc[c].end - rc[c].start, 100));
 				wstring ws = utf2w(m_bAnsi ? a2utf(s) : s);
@@ -221,7 +250,7 @@ void CTable::Fill(CSciWrapper& sci) {
 		col.iSubItem = 0;
 		::SendMessage(m_hWnd, LVM_INSERTCOLUMNW, 0, (LPARAM)&col); // the line numbers
 		for( int c = 0; c < cols; c++ ) {
-			wstring wsHeader = to_wstring(c + 1);
+			wstring wsHeader = columnName(c);
 			col.cx = widths[c];
 			col.pszText = (LPWSTR)wsHeader.c_str();
 			col.iSubItem = c + 1;
@@ -229,7 +258,15 @@ void CTable::Fill(CSciWrapper& sci) {
 		}
 		m_cols = cols;
 		m_selCol = min(m_selCol, cols - 1);
-	}
+	} else
+	if( m_first ) // the columns are kept: the names can be edited
+		for( int c = 0; c < cols; c++ ) {
+			wstring wsHeader = columnName(c);
+			LVCOLUMNW col{};
+			col.mask = LVCF_TEXT;
+			col.pszText = (LPWSTR)wsHeader.c_str();
+			::SendMessage(m_hWnd, LVM_SETCOLUMNW, c + 1, (LPARAM)&col);
+		}
 	m_rows = rows;
 	ListView_SetColumnWidth(m_hWnd, 0, lineNoWidth()); // the digits of the last line
 	ListView_SetItemCountEx(m_hWnd, rows, LVSICF_NOSCROLL | LVSICF_NOINVALIDATEALL);
@@ -245,8 +282,18 @@ void CTable::invalidateRow(int row) {
 }
 
 void CTable::SelectCell(int line, int offset) {
-	if( line < 0 || line >= m_rows )
+	int item = line - m_first;
+	if( line < 0 || item >= m_rows )
 		return;
+	if( item < 0 ) { // the header line: it is not a row
+		int old = selRow();
+		m_bFilling = true;
+		ListView_SetItemState(m_hWnd, -1, 0, LVIS_SELECTED | LVIS_FOCUSED);
+		m_bFilling = false;
+		invalidateRow(old);
+		invalidateHeader();
+		return;
+	}
 	int col = m_selCol;
 	if( offset >= 0 ) { // the last cell starting at or before the offset (a quoted one with its quote)
 		const vector<CCell>& rc = cells(line);
@@ -256,12 +303,12 @@ void CTable::SelectCell(int line, int offset) {
 				col = i;
 		col = min(col, m_cols - 1);
 	}
-	if( selRow() != line || ListView_GetNextItem(m_hWnd, -1, LVNI_SELECTED) != line ) {
+	if( selRow() != item || ListView_GetNextItem(m_hWnd, -1, LVNI_SELECTED) != item ) {
 		m_bFilling = true;
 		ListView_SetItemState(m_hWnd, -1, 0, LVIS_SELECTED | LVIS_FOCUSED);
-		ListView_SetItemState(m_hWnd, line, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
-		ListView_SetSelectionMark(m_hWnd, line);
-		ListView_EnsureVisible(m_hWnd, line, FALSE);
+		ListView_SetItemState(m_hWnd, item, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
+		ListView_SetSelectionMark(m_hWnd, item);
+		ListView_EnsureVisible(m_hWnd, item, FALSE);
 		m_bFilling = false;
 	}
 	SetSelCol(col);
@@ -380,17 +427,18 @@ void CTable::drawCell(HDC hDC, int row, int col, COLORREF back, COLORREF foreSel
 	SetBkColor(hDC, back);
 	ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &r, nullptr, 0, nullptr);
 
+	int line = row + m_first; // the item -> the line
 	int lines = (int)::SendMessage(m_hSci, SCI_GETLINECOUNT, 0, 0);
-	if( !m_hSci || row >= lines )
+	if( !m_hSci || line >= lines )
 		return;
-	const vector<CCell>& rc = cells(row);
+	const vector<CCell>& rc = cells(line);
 	if( col >= (int)rc.size() || rc[col].end <= rc[col].start )
 		return;
-	int lineStart = (int)::SendMessage(m_hSci, SCI_POSITIONFROMLINE, row, 0);
+	int lineStart = (int)::SendMessage(m_hSci, SCI_POSITIONFROMLINE, line, 0);
 	int p1 = lineStart + rc[col].start;
 	int p2 = lineStart + min(rc[col].end, rc[col].start + 1000); // a long cell: only its start is seen
 	// the lexer styles only the shown part of the editor: up to this cell
-	int lineEnd = (int)::SendMessage(m_hSci, SCI_GETLINEENDPOSITION, row, 0);
+	int lineEnd = (int)::SendMessage(m_hSci, SCI_GETLINEENDPOSITION, line, 0);
 	if( (int)::SendMessage(m_hSci, SCI_GETENDSTYLED, 0, 0) < lineEnd )
 		::SendMessage(m_hSci, SCI_COLOURISE, ::SendMessage(m_hSci, SCI_GETENDSTYLED, 0, 0), lineEnd);
 
@@ -434,7 +482,7 @@ void CTable::drawCell(HDC hDC, int row, int col, COLORREF back, COLORREF foreSel
 }
 
 int CTable::lineNoWidth() {
-	wstring ws(to_wstring(max(m_rows, 1)).size() + 1, L'9'); // + a digit of room
+	wstring ws(to_wstring(max(m_rows + m_first, 1)).size() + 1, L'9'); // + a digit of room
 	return (int)::SendMessage(m_hWnd, LVM_GETSTRINGWIDTHW, 0, (LPARAM)ws.c_str()) + g_dpi.scale(14);
 }
 
@@ -457,7 +505,7 @@ void CTable::drawLineNo(HDC hDC, int row, bool bCurRow) {
 		back = g_theme.rowBack(back);
 	SetBkColor(hDC, back);
 	ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &r, nullptr, 0, nullptr);
-	wstring ws = to_wstring(row + 1);
+	wstring ws = to_wstring(row + m_first + 1); // the line number in the file
 	auto hFont = (HFONT)::SendMessage(m_hWnd, WM_GETFONT, 0, 0);
 	HGDIOBJ hOld = SelectObject(hDC, bCurRow && m_hFonts[1] ? m_hFonts[1] : hFont);
 	SetTextColor(hDC, fore);
@@ -495,11 +543,11 @@ LRESULT CTable::onHeaderDraw(NMCUSTOMDRAW* pCD) {
 		FillRect(hdc, &rb, hbr);
 		DeleteObject(hbr);
 
-		wchar_t sz[32]{};
+		wchar_t sz[256]{}; // a number or the name of the column
 		HDITEMW hdi{};
 		hdi.mask = HDI_TEXT;
 		hdi.pszText = sz;
-		hdi.cchTextMax = 32;
+		hdi.cchTextMax = 256;
 		::SendMessage(hHeader, HDM_GETITEMW, col, (LPARAM)&hdi);
 		HFONT hOld = (HFONT)SelectObject(hdc, (HFONT)::SendMessage(hHeader, WM_GETFONT, 0, 0));
 		SetBkMode(hdc, TRANSPARENT);
@@ -543,11 +591,11 @@ LRESULT CALLBACK CTable::ListProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPa
 			bool bEnd = wParam == VK_END;
 			if( ::GetKeyState(VK_CONTROL) & 0x8000 ) { // Ctrl: the first/last line, the column is kept
 				if( p->m_rows > 0 )
-					p->SelectCell(bEnd ? p->m_rows - 1 : 0);
+					p->SelectCell((bEnd ? p->m_rows - 1 : 0) + p->m_first);
 			} else { // the first/last cell of the line
-				int row = p->selRow();
-				if( row >= 0 )
-					p->SetSelCol(bEnd ? (int)p->cells(row).size() - 1 : 0);
+				int line = p->selLine();
+				if( line >= 0 )
+					p->SetSelCol(bEnd ? (int)p->cells(line).size() - 1 : 0);
 			}
 			return 0;
 		}
@@ -580,14 +628,14 @@ LRESULT CALLBACK CTable::ListProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPa
 	return DefSubclassProc(hWnd, msg, wParam, lParam);
 }
 
-bool CTable::GetCellRange(CSciWrapper& sci, int row, int col, int& p1, int& p2) {
-	if( sci.hWnd() != m_hSci || row < 0 || row >= sci.GetLineCount() || col < 0 )
+bool CTable::GetCellRange(CSciWrapper& sci, int line, int col, int& p1, int& p2) {
+	if( sci.hWnd() != m_hSci || line < 0 || line >= sci.GetLineCount() || col < 0 )
 		return false;
 	m_cacheLine = -1; // the text now: the table can be older than an edit
-	const vector<CCell>& rc = cells(row);
-	int lineStart = sci.PositionFromLine(row);
+	const vector<CCell>& rc = cells(line);
+	int lineStart = sci.PositionFromLine(line);
 	if( col >= (int)rc.size() ) { // no such cell in this row: the end of the line
-		p1 = p2 = sci.GetLineEndPosition(row);
+		p1 = p2 = sci.GetLineEndPosition(line);
 		return true;
 	}
 	p1 = lineStart + rc[col].start;
@@ -600,13 +648,14 @@ void CTable::onGetDispInfo(NMLVDISPINFOW* pDI) {
 	if( !(item.mask & LVIF_TEXT) || !item.pszText || item.cchTextMax <= 0 )
 		return;
 	item.pszText[0] = 0;
+	int line = item.iItem + m_first; // the item -> the line
 	if( item.iSubItem == 0 ) { // the line number
-		wstring ws = to_wstring(item.iItem + 1);
+		wstring ws = to_wstring(line + 1);
 		wcsncpy_s(item.pszText, item.cchTextMax, ws.c_str(), _TRUNCATE);
 		return;
 	}
 	string sLine;
-	const vector<CCell>& rc = cells(item.iItem, &sLine);
+	const vector<CCell>& rc = cells(line, &sLine);
 	int col = item.iSubItem - 1;
 	if( col < 0 || col >= (int)rc.size() )
 		return;
