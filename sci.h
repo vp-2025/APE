@@ -296,6 +296,7 @@ public:
 	int LinesOnScreen() { return Call(SCI_LINESONSCREEN); }
 	int GetFirstVisibleLine() { return Call(SCI_GETFIRSTVISIBLELINE); }
 	void SetFirstVisibleLine(int line) { Call(SCI_SETFIRSTVISIBLELINE,line); }
+	int VisibleFromDocLine(int line) { return Call(SCI_VISIBLEFROMDOCLINE,line); } // the display line: the folded lines are skipped, a wrapped line counts more
 	int GetLineCount() { return Call(SCI_GETLINECOUNT); }
 	int GetColumn(int pos) { return Call(SCI_GETCOLUMN,pos); }
 	int GetCurrentPos() { return Call(SCI_GETCURRENTPOS); }
@@ -316,6 +317,8 @@ public:
 // Scrolling and automatic scrolling
 	void LineScroll(int column,int line) { Call(SCI_LINESCROLL,column,line); }
 	void ScrollCaret() { Call(SCI_SCROLLCARET); }
+	// the whole range into view if it fits, else at least primary; nothing is selected
+	void ScrollRange(int secondary, int primary) { Call(SCI_SCROLLRANGE,secondary,primary); }
 
 // White space
 	void SetViewWS(int wsMode) { Call(SCI_SETVIEWWS,wsMode); }

@@ -692,7 +692,7 @@ static vector<Sci_CharacterRange> findAll(CSciWrapper* pSci, int flags, const st
             ranges.push_back(ttf.chrgText);
             ttf.chrg.cpMin = ttf.chrgText.cpMax;
         } else // an empty match (^, $): go on from the next char
-            ttf.chrg.cpMin = pSci->Call(SCI_POSITIONAFTER, ttf.chrgText.cpMax);
+            ttf.chrg.cpMin = pSci->GetPositionAfter(ttf.chrgText.cpMax);
     }
     bBadRE = pSci->badRegExp();
     return ranges;
@@ -774,7 +774,7 @@ int replace(CSciWrapper* pSci, int flags, const string& sFind, const string& sRe
             pRanges->push_back({pSci->GetTargetStart(), pSci->GetTargetEnd()});
         ttf.chrg.cpMin = pSci->GetTargetEnd();
         if( l1 == 0 ) // an empty match (^, $, a*): go on from the next char
-            ttf.chrg.cpMin = pSci->Call(SCI_POSITIONAFTER, ttf.chrg.cpMin);
+            ttf.chrg.cpMin = pSci->GetPositionAfter(ttf.chrg.cpMin);
         if( bWholeFile )
             ttf.chrg.cpMax = pSci->GetTextLength();
         else {

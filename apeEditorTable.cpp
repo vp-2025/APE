@@ -96,7 +96,8 @@ LRESULT CEditor::onNotificationTable( NMHDR* pNMHdr ) {
 	case NM_DBLCLK: // double-click: the same, the focus goes to the editor
 		{
 			bool bDbl = pNMHdr->code==NM_DBLCLK;
-			if( !bDbl && !(::GetKeyState(VK_CONTROL) & 0x8000) )
+			bool bCtrl = (::GetKeyState(VK_CONTROL) & 0x8000) != 0;
+			if( !bDbl && !bCtrl )
 				break;
 			LVHITTESTINFO hti{};
 			hti.pt = ((NMITEMACTIVATE*)pNMHdr)->ptAction;
@@ -133,13 +134,14 @@ void CEditor::onTableGoto( int row, int col, bool bFocus ) {
 	if( !m_table.GetCellRange(sci, row, col, p1, p2) )
 		return;
 	sci.EnsureVisible( p1, p2 ); // unfold
-	int vis = sci.Call( SCI_VISIBLEFROMDOCLINE, row );
+	int vis = sci.VisibleFromDocLine( row );
 	int first = sci.GetFirstVisibleLine();
 	if( vis<first || vis>=first+sci.LinesOnScreen() ) // not at the edge of the editor: a third from the top
 		sci.SetFirstVisibleLine( max(vis-sci.LinesOnScreen()/3, 0) );
 	sci.SetSel( p1, p2 );
-	sci.Call( SCI_SCROLLRANGE, max(p1,p2), min(p1,p2) ); // a cell far at the right: its start is seen first
-	::SetFocus( bFocus ? sci.hWnd() : m_table.hWnd() );
+	sci.ScrollRange( max(p1,p2), min(p1,p2) ); // a cell far at the right: its start is seen first
+	if( bFocus )
+		::SetFocus( sci.hWnd() );
 }
 
 void CEditor::onPopupTable( int x, int y ) {

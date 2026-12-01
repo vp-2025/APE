@@ -114,7 +114,7 @@ LRESULT CEditor::onNotificationOutline( NMHDR* pNMHdr ) {
 			TVHITTESTINFO hti{};
 			::GetCursorPos( &hti.pt );
 			::ScreenToClient( hTree, &hti.pt );
-			HTREEITEM h = TreeView_HitTest( hTree, &hti );
+			auto h = TreeView_HitTest( hTree, &hti );
 			if( !h || !(hti.flags & TVHT_ONITEM) )
 				break;
 			if( bCtrl ) {
@@ -136,10 +136,9 @@ LRESULT CEditor::onNotificationOutline( NMHDR* pNMHdr ) {
 				break;
 		}
 		onOutlineGoto( true );
-		::PostMessage( m_hWnd, WM_FOCUS_EDITOR, 0, 0 ); // again, when the tree is done with the double-click
 		return TRUE;
 	case NM_RETURN:
-		onOutlineGoto( true );
+		onOutlineGoto(true);
 		return TRUE;
 	case TVN_KEYDOWN:
 		if( ((NMTVKEYDOWN*)pNMHdr)->wVKey==VK_ESCAPE ) { // close the outline, the focus goes to the editor
@@ -162,15 +161,13 @@ void CEditor::onOutlineGoto( bool bFocus ) {
 	int p1 = sci.PositionFromLine( line );
 	int p2 = sci.GetLineEndPosition( line );
 	sci.EnsureVisible( p1, p2 ); // unfold
-	int vis = sci.Call( SCI_VISIBLEFROMDOCLINE, line );
+	int vis = sci.VisibleFromDocLine( line );
 	int first = sci.GetFirstVisibleLine();
 	if( vis<first || vis>=first+sci.LinesOnScreen() ) // not at the edge of the editor: a third from the top
 		sci.SetFirstVisibleLine( max(vis-sci.LinesOnScreen()/3, 0) );
-	sci.SetSel( p2, p1 ); // the whole line, the caret at its start: no horizontal scroll
+	sci.SetSel( p2, p1 ); // select line and caret at start: no horizontal scroll
 	if( bFocus )
-		::SetFocus( sci.hWnd() );
-	// else: a click, Ctrl+click or an arrow in the outline, it has the focus already; not set again:
-	// NM_CLICK of a double-click would take the focus back from the editor
+		::PostMessage( m_hWnd, WM_FOCUS_EDITOR, 0, 0 ); // again, when the tree is done with the double-click
 }
 
 void CEditor::onPopupOutline( int x, int y ) {
