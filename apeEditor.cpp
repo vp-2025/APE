@@ -2216,14 +2216,20 @@ void CEditor::onGoto(CTabPage& page, bool bGotoLine) {
 
 void CEditor::onColors( bool bResults ) {
 	CLexerStyle* pStyles=nullptr;
+	int iStyle = -1;
 	int iTab = m_tabs.GetCurSel();
 	if( bResults || m_results.hasFocus() )
 		pStyles = styleFindResults;
 	else
-	if( iTab>=0 )
-		pStyles = GetLexerStyles(m_vTabs[iTab].sci );
+	if( iTab>=0 ) {
+		CSciWrapper& sci = m_vTabs[iTab].sci;
+		pStyles = GetLexerStyles(sci);
+		int pos = sci.GetCurrentPos();
+		if( pos>0 && pos>=sci.GetLength() ) --pos; // at the end of text: take the style of the last char
+		iStyle = sci.GetStyleAt(pos);
+	}
 
-	CColorsDlg dlg(pStyles);
+	CColorsDlg dlg(pStyles, iStyle);
 	if( dlg.doModal(m_hWnd) ) {
 		for(auto& tabPage : m_vTabs)
 			SetupLexerStyles(tabPage.sci );

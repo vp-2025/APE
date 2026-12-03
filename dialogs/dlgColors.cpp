@@ -38,8 +38,9 @@ void CColorsDlg::fillStyles(CLexerStyle* pStyles, const char* szName) {
         m[pStyles[i].id] = tree.InsertItem(hP, pStyles[i].szName, new CItemData(pStyles[i]));
     }
     if( pStyles == m_pStyles ) {
-        tree.SelectItem(hGroup);
         tree.Expand(hGroup);
+        auto it = m.find(m_iStyle);
+        tree.SelectItem(it != m.end() && it->second ? it->second : hGroup); // also expands parents and scrolls into view
     }
 }
 

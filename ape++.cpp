@@ -130,7 +130,8 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR lpCmdLine, int) {
 			string sFiles = combine(vCmdLine, 0x9);
 			AllowSetForegroundWindow(ASFW_ANY); // allow that instance to bring itself to front
 			if( sFiles.empty() || apeInstanceCopyData(hAPE, sFiles) ) {
-				ShowWindow( hAPE, IsIconic(hAPE) ? SW_RESTORE : SW_SHOW );
+				if( IsIconic(hAPE) )
+					SendMessage(hAPE, WM_SYSCOMMAND, SC_RESTORE, 0); // ShowWindow do un-snaps an aero-snapped window & no need for SW_SHOW
 				::SetForegroundWindow(hAPE);
 				return 0;
 			}

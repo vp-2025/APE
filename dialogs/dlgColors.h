@@ -14,8 +14,9 @@ class CColorsDlg : public CDialog {
     CSciWrapper sci;
     bool m_in;
     CLexerStyle* m_pStyles;
+    int m_iStyle; // style id to select (style at cursor), -1 = select only the lexer
 public:
-    explicit CColorsDlg(CLexerStyle* pStyles) { m_in = false; m_IDD=IDD_COLORS; m_pStyles=pStyles; }
+    explicit CColorsDlg(CLexerStyle* pStyles, int iStyle = -1) { m_in = false; m_IDD=IDD_COLORS; m_pStyles=pStyles; m_iStyle=iStyle; }
     void addFont(const char* sz) { cmbFont.AddString(sz); }
 private:
     void onInit() override;
