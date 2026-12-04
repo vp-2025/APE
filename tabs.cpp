@@ -94,6 +94,7 @@ LRESULT CTabCtrlAdv::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         case WM_LBUTTONDOWN: {
             CPoint pt(LOWORD(lParam), HIWORD(lParam));
             int iTab = getItemIndexAt(pt);
+            ::PostMessage(GetParent(), WM_TAB_CLICKED, m_id, 0); // posted: after the tab control is done with the click
             if( g_options.bTabsCloseBtn && CloseBtnDown(iTab, pt) )
                 return TRUE;
             if( g_options.bTabsDragNDrop && m_iPressedTab == -1 && ::DragDetect(m_hWnd, pt) )

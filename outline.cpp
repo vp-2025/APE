@@ -106,11 +106,6 @@ static bool isBlank(CSciWrapper& sci, int line) {
 	return sci.GetLineIndentPosition(line) == sci.GetLineEndPosition(line);
 }
 
-// "{", "};", ")" ...
-static bool isBracesOnly(const wstring& ws) {
-	return ws.find_first_not_of(L"{}()[];, ") == wstring::npos;
-}
-
 // a template tag at the start: "{{- end}}" -> "end}}", "{% endif %}" -> "endif %}", "{{/if}}" -> "/if}}"; else ""
 static wstring templateTag(const wstring& ws) {
 	static const wchar_t* tags[] = { L"{{", L"{%", L"<%", L"<?" }; // go/handlebars, jinja/twig/liquid, asp/erb/jsp, php
@@ -126,12 +121,12 @@ static wstring templateTag(const wstring& ws) {
 
 // the last line of a fold, which only closes it: "}", "} // foo", "});", "</div>", "*/", "/>", "end;", "{{- end}}"
 static bool isClosing(CSciWrapper& sci, int line, int lvl, const wstring& ws) {
-	if( isBracesOnly(ws) )
+	if( !ws.empty() && wcschr(L"})]", ws[0]) && ws.find_first_not_of(L"})]; ,") == wstring::npos ) // }; }) ], ...
 		return true;
 	if ( ws.size()>=3 && startsWith(ws,L"```") )
 		return true;
-	int lvl1 = sci.GetLineCount()>line+1 ? sci.GetFoldLevel(line + 1) & SC_FOLDLEVELNUMBERMASK : 0;
-	int lvl2 = sci.GetLineCount()>line+2 ? sci.GetFoldLevel(line + 2) & SC_FOLDLEVELNUMBERMASK : 0;
+	int lvl1 = sci.GetLineCount()>line+1 ? sci.GetFoldLevelNum(line + 1) : 0;
+	int lvl2 = sci.GetLineCount()>line+2 ? sci.GetFoldLevelNum(line + 2) : 0;
 	if (ws.size() >= 3 && startsWith(ws, L"---")) {
 		if (lvl > lvl1 || lvl > lvl2)
 			return true;

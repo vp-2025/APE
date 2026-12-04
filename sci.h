@@ -367,6 +367,7 @@ public:
 
 // folding
 	int GetFoldLevel(int line) { return Call(SCI_GETFOLDLEVEL,line); }
+	int GetFoldLevelNum(int line) { return GetFoldLevel(line)&SC_FOLDLEVELNUMBERMASK; } // without the flags
 	void SetFoldLevel(int line,int level) { Call(SCI_SETFOLDLEVEL,line,level); }
 	bool GetFoldExpanded(int line) { return Call(SCI_GETFOLDEXPANDED,line)!=0; }
 	void SetFoldExpanded(int line,bool b) { Call(SCI_SETFOLDEXPANDED,line,b); }
@@ -374,7 +375,7 @@ public:
 	int GetLastChild(int line) { return Call(SCI_GETLASTCHILD,line,-1); }
 	bool IsFoldHeader(int line) { return (GetFoldLevel(line)&SC_FOLDLEVELHEADERFLAG)!=0; }
 	int GetFoldParent(int line) { return Call(SCI_GETFOLDPARENT,line); }
-	int FoldLevel(int line) { return GetFoldLevel(line)&SC_FOLDLEVELNUMBERMASK-SC_FOLDLEVELBASE; } // 	// used for Statusbar
+	int FoldLevel(int line) { return GetFoldLevelNum(line)-SC_FOLDLEVELBASE; } // 	// used for Statusbar
 	void doFold(bool bCollapse, bool bExpand);
 	void doFoldChild(int line, bool bToggle, bool bCollapse, bool bExpand);
 	void doFoldAll(bool bToggle, bool bCollapse, bool bExpand);

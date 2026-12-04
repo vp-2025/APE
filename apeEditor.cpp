@@ -1796,6 +1796,10 @@ LRESULT CEditor::WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 		else
 			ReorderTabs();
 		break;
+	case WM_TAB_CLICKED: // also a click on the current tab: the focus from Outline / Table back to the editor
+		if( wParam!=ID_RESULTS_TABS )
+			::PostMessage( m_hWnd, WM_FOCUS_EDITOR, 0, 0 );
+		break;
 	case WM_TAB_MOVE2NEWAPE:
 		if( wParam!=ID_RESULTS_TABS )
 			onMove2NewApe(true);

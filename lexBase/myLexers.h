@@ -39,7 +39,7 @@ public:
 			m_level = SC_FOLDLEVELBASE;
 			m_state = INITIAL;
 		} else {
-			m_level = m_sci.GetFoldLevel(m_line) & SC_FOLDLEVELNUMBERMASK;
+			m_level = m_sci.GetFoldLevelNum(m_line);
 			m_state = m_line > 0 ? m_sci.GetLineState(m_line) : INITIAL;
 		}
 		m_levelInc = m_levelDec = 0;

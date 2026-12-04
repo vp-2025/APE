@@ -10,6 +10,7 @@
 #define WM_TAB_REORDER      (WM_USER+3)
 #define WM_TAB_CLOSE        (WM_USER+4)
 #define WM_TAB_MOVE2NEWAPE  (WM_USER+5)
+#define WM_TAB_CLICKED      (WM_USER+6) // posted: the left button pressed on the control (NM_CLICK is lost to DragDetect)
 // WM_TAB_*: wParam is the id of the tab control
 
 class CTabCtrlAdv : public CTabCtrl {
