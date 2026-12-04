@@ -29,6 +29,9 @@ inline std::string toUpperVal(std::string s) {
 inline bool startsWith(const std::string& str, const std::string& s) {
     return str.size() >= s.size() && strncmp(str.c_str(), s.c_str(), s.size()) == 0;
 }
+inline bool startsWith(const std::wstring& str, const std::wstring& s) {
+    return str.size() >= s.size() && _wcsnicmp(str.c_str(), s.c_str(), s.size()) == 0;
+}
 inline bool endsWith(const std::string& str, const std::string& s) {
     return str.size() >= s.size() && strncmp(str.c_str() + str.size() - s.size(), s.c_str(), s.size()) == 0;
 }

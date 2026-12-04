@@ -128,7 +128,15 @@ static wstring templateTag(const wstring& ws) {
 static bool isClosing(CSciWrapper& sci, int line, int lvl, const wstring& ws) {
 	if( isBracesOnly(ws) )
 		return true;
-	if( line + 1 >= sci.GetLineCount() || (sci.GetFoldLevel(line + 1) & SC_FOLDLEVELNUMBERMASK) >= lvl )
+	if ( ws.size()>=3 && startsWith(ws,L"```") )
+		return true;
+	int lvl1 = sci.GetLineCount()>line+1 ? sci.GetFoldLevel(line + 1) & SC_FOLDLEVELNUMBERMASK : 0;
+	int lvl2 = sci.GetLineCount()>line+2 ? sci.GetFoldLevel(line + 2) & SC_FOLDLEVELNUMBERMASK : 0;
+	if (ws.size() >= 3 && startsWith(ws, L"---")) {
+		if (lvl > lvl1 || lvl > lvl2)
+			return true;
+	}
+	if( lvl <= lvl1 )
 		return false; // not the end of the fold
 	auto starts = [&ws](const wchar_t* sz) { return ws.compare(0, wcslen(sz), sz) == 0; };
 	if( ws[0] == '}' || ws[0] == ')' || ws[0] == ']' || starts(L"</") || starts(L"*/") || starts(L"/>") || starts(L"-->") )

@@ -6,9 +6,7 @@
 %option  prefix="md_"
 %option  yyclass="CSciLexer<yyFlexLexer>"
 
-%x FENCE
-%x FRONT
-%x FENCEEND
+%x FRONT FENCE FENCEEND
 
 EOL			(\r?\n)
 SPACE		[ \t]
