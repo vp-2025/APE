@@ -21,10 +21,7 @@ SYMB		[()\[\]{}<>~@#$%^&|_+\-*=\/\\`.,:;!?]
 	// without "', esc - []-\/
 VAR			[$@%]\([a-zA-Z_.0-9]+\)
 
-%x COMMENT
-%x INTAG
-%x STRING
-%x STRING2
+%x COMMENT INTAG STRING STRING2
 
 %{
 #define STYLE_TEXT				0

@@ -6,17 +6,10 @@
 %option  prefix="sql_"
 %option  yyclass="CSciLexer<yyFlexLexer>"
 
-%x COMMENT 
-%x SLCOMMENT 
-%x STRING 
-%x CHAR
+%x COMMENT SLCOMMENT STRING CHAR
 
 	// PL SQL
-%x PLSQL
-%x PLSQL_COMMENT 
-%x PLSQL_SLCOMMENT 
-%x PLSQL_STRING 
-%x PLSQL_CHAR
+%x PLSQL PLSQL_COMMENT PLSQL_SLCOMMENT PLSQL_STRING PLSQL_CHAR
 
 SWC		[A-Za-z_]
 WWC		[_A-Za-z0-9]

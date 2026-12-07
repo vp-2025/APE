@@ -31,12 +31,7 @@ NAME		{SWC}{WWC}*
 NUM			{DC}+
 SC_LIST		("*"|"^"|{NAME}(","{NAME})*)
 
-%x PROLOGD
-%x PROLOGR
-%x RULES
-%x ACTION
-%x CODE
-%x COMMENT
+%x PROLOGD PROLOGR RULES ACTION CODE COMMENT
 
 %{
 /* style ids - keep in sync with styleFlex[] in lexBase/lexerStyles.cpp.

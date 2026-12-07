@@ -430,7 +430,7 @@ LRESULT COutline::onCustomDraw(NMTVCUSTOMDRAW* pCD) {
 }
 
 void COutline::InvalidateRow(HTREEITEM h) {
-	RECT r;
+	RECT r{};
 	if( h && TreeView_GetItemRect(m_hWnd, h, &r, FALSE) ) { // FALSE: the whole line of the item
 		RECT rc;
 		::GetClientRect(m_hWnd, &rc);

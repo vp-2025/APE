@@ -172,7 +172,7 @@ CLexerInfo g_lexers[]={
 	{LEX_RC,"Resource", {"*.rc"} },
 	{LEX_JAVA,"Java", {"*.java"} },
 	{LEX_JS,"JavaScript", {"*.js"} },
-	{LEX_TS,"TypeScript", {"*.ts","*.mts","*.cts"} },
+	{LEX_TS, "TypeScript", {"*.ts", "*.tsx", "*.mts", "*.cts"}},
 	{LEX_JSON,"JSON", {"*.json"} },
 	{LEX_PROTO,"ProtoBuf", {"*.proto"} },
 	{LEX_GO,"Go", {"*.go","go.mod","go.work"} },
