@@ -49,3 +49,11 @@
 #define STYLE_CSS_ATTR_KW		59
 #define STYLE_CSS_VAL			60
 #define STYLE_CSS_VAL_KW		61
+#define STYLE_CSS_ATRULE		62	// @media @import @keyframes ...
+#define STYLE_CSS_CLASS			63	// .class
+#define STYLE_CSS_ID			64	// #id
+#define STYLE_CSS_PSEUDO		65	// :hover ::before
+#define STYLE_CSS_FUNCTION		66	// rgb( var( calc( url(
+#define STYLE_CSS_IMPORTANT		67	// !important
+#define STYLE_CSS_VAR			68	// --custom-property
+#define STYLE_CSS_URL			69	// unquoted url(...)

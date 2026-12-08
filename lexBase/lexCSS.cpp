@@ -127,7 +127,8 @@ bool isCssValue( const char* sz )
 
 bool isCssSymb(int sty) { return sty==STYLE_CSS_SYMBOL; }
 bool isCssAttr(int sty) { return sty==STYLE_CSS_ATTR || sty==STYLE_CSS_ATTR_KW; }
-bool isCssValue(int sty) { return sty==STYLE_CSS_NUMBER || sty==STYLE_CSS_VAL || sty==STYLE_CSS_VAL_KW; }
+bool isCssValue(int sty) { return sty==STYLE_CSS_NUMBER || sty==STYLE_CSS_VAL || sty==STYLE_CSS_VAL_KW ||
+	sty==STYLE_CSS_FUNCTION || sty==STYLE_CSS_IMPORTANT || sty==STYLE_CSS_VAR || sty==STYLE_CSS_URL; }
 
 bool isCSSAttr( CSciWrapper& sci, int pos )
 {

@@ -368,6 +368,14 @@ CLexerStyle styleCSS[] = {
 	STYLE_BOLD( 59, "AttributeKW", RGB(0,0xA0,0) ),
 	STYLE2( 60, "Value", RGB(0,0,0xE0) ),
 	STYLE_BOLD( 61, "ValueKW", RGB(0,0,0xE0) ),
+	STYLE_BOLD( 62, "At-Rule", RGB(0x80,0,0x80) ),
+	STYLE2( 63, "Class", RGB(0xB0,0x50,0) ),
+	STYLE_BOLD( 64, "Id", RGB(0xA0,0,0) ),
+	STYLE2( 65, "Pseudo", RGB(0xC0,0,0x80) ),
+	STYLE2( 66, "Function", clrLabel ),
+	STYLE_BOLD( 67, "Important", RGB(0xFF,0,0) ),
+	STYLE2( 68, "Variable", clrVar ),
+	STYLE2( 69, "Url", RGB(0,0x60,0) ),
 	{0}
 };
 
