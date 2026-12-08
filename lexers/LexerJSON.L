@@ -75,8 +75,7 @@ WORD	{SWC}{WWC}*
 			int n = yyleng-1, e = n;			// the ':' and the end of the key
 			while( e > 0 && (yytext[e-1] == ' ' || yytext[e-1] == '\t') )
 				e--;
-			SetStyle( MatchStart(), MatchStart()+e, STYLE_KEY );
-			SetStyle( MatchStart()+e, MatchStart()+n, STYLE_TEXT );
+			SetStyle( MatchStart(), STYLE_KEY, MatchStart()+e, STYLE_TEXT, MatchStart()+n );
 			SetStyle( MatchStart()+n, MatchEnd(), STYLE_SYMBOL );
 		} else if( *yytext == '"' ) {		// not a key: a plain string or word
 			yyless( 1 ); BEGIN( STRING ); SetStyle();

@@ -171,8 +171,7 @@ SC_LIST		("*"|"^"|{NAME}(","{NAME})*)
 
 	 /* <SC>{ ... } scope */
 	"<"{SC_LIST}">""{"		{
-		SetStyle( MatchStart(), MatchEnd()-1, RULSEC(STYLE_STATECOND) );
-		SetStyle( MatchEnd()-1, MatchEnd(), RULSEC(STYLE_PATTERN) );
+		SetStyle( MatchStart(), RULSEC(STYLE_STATECOND), MatchEnd()-1, RULSEC(STYLE_PATTERN), MatchEnd() );
 		levelIncrease();
 	}
 	^"}"					SetStyle( RULSEC(STYLE_PATTERN) ); levelDecrease();
@@ -192,8 +191,7 @@ SC_LIST		("*"|"^"|{NAME}(","{NAME})*)
 			yyless( yyleng-1 );
 			SetStyle( RULSEC(STYLE_TEXT) );
 		} else {
-			SetStyle( MatchStart(), MatchEnd()-1, RULSEC(STYLE_TEXT) );
-			SetStyle( MatchEnd()-1, MatchEnd(), RULSEC(STYLE_CODESYM) );
+			SetStyle( MatchStart(), RULSEC(STYLE_TEXT), MatchEnd()-1, RULSEC(STYLE_CODESYM), MatchEnd() );
 			braceDepth = 1;
 			BEGIN( ACTION );
 			levelIncrease();

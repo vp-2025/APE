@@ -62,10 +62,8 @@ bool isPascalKeyword( const char* text, bool& bInc, bool& bDec )
 						char* pText;
 						for( pText=yytext; *pText!='i'; pText++ );
 						int len = (pText-yytext);
-						SetStyle( MatchStart(), MatchStart()+1, STYLE_SYMBOL );
-						SetStyle( MatchStart()+1, MatchStart()+len, STYLE_TEXT );
-						SetStyle( MatchStart()+len, MatchStart()+len+9, STYLE_KW );
-						SetStyle( MatchStart()+len+9, MatchEnd()-1, STYLE_TEXT );
+						SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TEXT, MatchStart()+len );
+						SetStyle( MatchStart()+len, STYLE_KW, MatchStart()+len+9, STYLE_TEXT, MatchEnd()-1 );
 						SetStyle( MatchEnd()-1, MatchEnd(), STYLE_SYMBOL );
 						}
 
@@ -73,20 +71,17 @@ bool isPascalKeyword( const char* text, bool& bInc, bool& bDec )
 						char* pText;
 						for( pText=yytext; *pText!='i'; pText++ );
 						int len = (pText-yytext);
-						SetStyle( MatchStart(), MatchStart()+1, STYLE_SYMBOL );
-						SetStyle( MatchStart()+1, MatchStart()+len, STYLE_TEXT );
+						SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TEXT, MatchStart()+len );
 						SetStyle( MatchStart()+len, MatchEnd(), STYLE_KW );
 						levelIncrease();
 						}
 
 	of{SPACE}object;	{ // sample : procedure ... of object;
-						SetStyle( MatchStart(), MatchEnd()-1, STYLE_KW ); 
-						SetStyle( MatchEnd()-1, MatchEnd(), STYLE_SYMBOL );
+						SetStyle( MatchStart(), STYLE_KW, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() );
 						}
 
 	class{SPACE};		{
-						SetStyle( MatchStart(), MatchStart()+5, STYLE_KW );
-						SetStyle( MatchStart()+5, MatchEnd()-1, STYLE_TEXT );
+						SetStyle( MatchStart(), STYLE_KW, MatchStart()+5, STYLE_TEXT, MatchEnd()-1 );
 						SetStyle( MatchEnd()-1, MatchEnd(), STYLE_SYMBOL );
 						}
 
@@ -107,8 +102,7 @@ bool isPascalKeyword( const char* text, bool& bInc, bool& bDec )
 						}
 
 	[eE][nN][dD].		{
-						SetStyle( MatchStart(), MatchEnd()-1, STYLE_KW );
-						SetStyle( MatchEnd()-1, MatchEnd(), STYLE_SYMBOL );
+						SetStyle( MatchStart(), STYLE_KW, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() );
 						levelDecrease();
 						}
 

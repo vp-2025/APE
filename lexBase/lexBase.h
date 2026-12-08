@@ -133,6 +133,11 @@ protected:
         if( m_pProgress )
             m_pProgress->next(m_pStyler->GetStylingPos());
     }
+    // two adjacent ranges: [nPos1, nPos2) gets nStyle1, [nPos2, nPos3) gets nStyle2
+    void SetStyle(int nPos1, int nStyleA, int nPos2, int nStyleB, int nPos3) {
+        SetStyle(nPos1, nPos2, nStyleA);
+        SetStyle(nPos2, nPos3, nStyleB);
+    }
     void SetStyle(int nStyle) {
         m_pStyler->SetStyle(MatchStart(), MatchEnd(), nStyle);
         if( m_pProgress )

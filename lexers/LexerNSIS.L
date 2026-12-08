@@ -97,8 +97,7 @@ bool isKeywordNSIS( const char* szKW ); // defined in lexNSIS
 	^{SPACE}!{SPACE}[a-z]+	{ //preprocessor
 								char* pText;
 								for( pText=yytext; *pText!='!'; pText++ );
-								SetStyle( MatchStart(), MatchStart()+(pText-yytext), STYLE_TEXT );
-								SetStyle( MatchStart()+(pText-yytext), MatchEnd(), STYLE_PREP );							
+								SetStyle( MatchStart(), STYLE_TEXT, MatchStart()+(pText-yytext), STYLE_PREP, MatchEnd() );							
 								BEGIN(PREPROCESSOR);
 								pText++;
 								bool bDec, bInc;

@@ -103,8 +103,8 @@ bool isJSKeyword( const char* szKW );
 <REGEXP>{
 	\\\\	SetStyle(); // "\\" escaped backslash
 	\\\/	SetStyle();
-	\/gi	SetStyle( MatchStart(), MatchEnd()-2, STYLE_REGEXP ); SetStyle( MatchEnd()-2, MatchEnd(), STYLE_REGEXP_BOLD ); BEGIN(INITIAL);
-	\/[gi]	SetStyle( MatchStart(), MatchEnd()-1, STYLE_REGEXP ); SetStyle( MatchEnd()-1, MatchEnd(), STYLE_REGEXP_BOLD ); BEGIN(INITIAL);
+	\[(\\.|[^\]\\\r\n])*\]	SetStyle(); // char class [^/] : '/' inside [] does not end regexp
+	\/[dgimsuyv]+	SetStyle( MatchStart(), STYLE_REGEXP, MatchStart()+1, STYLE_REGEXP_BOLD, MatchEnd() ); BEGIN(INITIAL);
 	\/		SetStyle(); BEGIN(INITIAL);
 	{EOL}	SetStyle(STYLE_UNQ); BEGIN(INITIAL);
 }

@@ -154,8 +154,7 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
 }
 
 <INITIAL,UNDEF>\<!{SPACE}{TAG_NAME}		{
-		SetStyle( MatchStart(), MatchStart()+2, STYLE_SYMBOL );
-		SetStyle( MatchStart()+2, MatchEnd(), STYLE_TAG_NAME );
+		SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+2, STYLE_TAG_NAME, MatchEnd() );
 		BEGIN(INTAG);
 }
 
@@ -164,8 +163,7 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
 		pText++;
 		if( *pText=='!' ) pText++;
 		BEGIN(INTAG);
-		SetStyle( MatchStart(), MatchStart()+(pText-yytext), STYLE_SYMBOL );
-		SetStyle( MatchStart()+(pText-yytext), MatchEnd(), STYLE_TAG_NAME );
+		SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+(pText-yytext), STYLE_TAG_NAME, MatchEnd() );
 		levelIncrease();
 		after_tag = INITIAL;
 		if( !strcmpi(pText,"script") )
@@ -179,15 +177,13 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
 		char* pText = yytext;
 		pText += 2;
 		BEGIN(INTAG);
-		SetStyle( MatchStart(), MatchStart()+(pText-yytext), STYLE_SYMBOL );
-		SetStyle( MatchStart()+(pText-yytext), MatchEnd(), STYLE_TAG_NAME );
+		SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+(pText-yytext), STYLE_TAG_NAME, MatchEnd() );
 		levelDecrease();
 		after_tag = INITIAL;
 	}
 
 <INTAG>{STYLE}{SPACE}={SPACE}\"	{
-									SetStyle(MatchStart(), MatchStart()+5, STYLE_TAG_ATTR);
-									SetStyle(MatchStart()+5, MatchEnd()-1, STYLE_SYMBOL);
+									SetStyle( MatchStart(), STYLE_TAG_ATTR, MatchStart()+5, STYLE_SYMBOL, MatchEnd()-1 );
 									SetStyle(MatchEnd()-1, MatchEnd(), STYLE_CSS_SYMBOL);
 									BEGIN(INTAG_CSS_ATTR);
 								}
@@ -217,19 +213,17 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
 	{ATTR_NAME}	SetStyle( STYLE_TAG_ATTR );
 	={SPACE}[0-9]+	|
 	={SPACE}#[0-9a-fA-F]+	{
-		SetStyle( MatchStart(), MatchStart()+1, STYLE_SYMBOL);
-		SetStyle( MatchStart()+1, MatchEnd(), STYLE_TAG_NUMBER);
+		SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TAG_NUMBER, MatchEnd() );
 	}
 	={SPACE}[a-zA-Z0-9_][a-zA-Z0-9_%]*	{
-		SetStyle( MatchStart(), MatchStart()+1, STYLE_SYMBOL);
-		SetStyle( MatchStart()+1, MatchEnd(), STYLE_TAG_TEXT);
+		SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TAG_TEXT, MatchEnd() );
 	}
 	=			SetStyle(STYLE_SYMBOL);
 	\"			BEGIN(STRING); SetStyle();
 	\'			BEGIN(STRING2);	SetStyle();
 	>			SetStyle(STYLE_SYMBOL); BEGIN(after_tag);
 	 /* the line of <style> / <script> is not EOL filled */
-	>{EOL}		SetStyle( MatchStart(), MatchStart()+1, STYLE_SYMBOL ); SetStyle( MatchStart()+1, MatchEnd(), CSciStyler::styleEOL ); BEGIN(after_tag);
+	>{EOL}		SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+1, CSciStyler::styleEOL, MatchEnd() ); BEGIN(after_tag);
 	\?>			SetStyle(STYLE_SYMBOL); BEGIN(after_tag); levelDecrease();
 	\/>			SetStyle(STYLE_SYMBOL); BEGIN(after_tag); levelDecrease();
 }
@@ -357,8 +351,8 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
 <JS_REGEXP>{
 	\\\\	SetStyle();  // "\\" escaped backslash
 	\\\/	SetStyle();
-	\/gi	SetStyle( MatchStart(), MatchEnd()-2, STYLE_JS_REGEXP ); SetStyle( MatchEnd()-2, MatchEnd(), STYLE_JS_REGEXP_BOLD ); BEGIN(JS);
-	\/[gi]	SetStyle( MatchStart(), MatchEnd()-1, STYLE_JS_REGEXP ); SetStyle( MatchEnd()-1, MatchEnd(), STYLE_JS_REGEXP_BOLD ); BEGIN(JS);
+	\[(\\.|[^\]\\\r\n])*\]	SetStyle(); // char class [^/] : '/' inside [] does not end regexp
+	\/[dgimsuyv]+	SetStyle( MatchStart(), STYLE_JS_REGEXP, MatchStart()+1, STYLE_JS_REGEXP_BOLD, MatchEnd() ); BEGIN(JS);
 	\/		SetStyle(); BEGIN(JS);
 	{EOL}	SetStyle(STYLE_JS_UNQ); BEGIN(JS);
 }

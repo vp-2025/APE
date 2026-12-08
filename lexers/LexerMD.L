@@ -61,8 +61,7 @@ URLCH		[^ \t\r\n<>()\[\]]
 #define STYLE_LINE(nStyle) \
 	{ \
 		int nEol = (yyleng>1 && yytext[yyleng-2]=='\r') ? 2 : 1; \
-		SetStyle( MatchStart(), MatchEnd()-nEol, (nStyle) ); \
-		SetStyle( MatchEnd()-nEol, MatchEnd(), CSciStyler::styleEOL ); \
+		SetStyle( MatchStart(), (nStyle), MatchEnd()-nEol, CSciStyler::styleEOL, MatchEnd() ); \
 	}
 
 /* a heading of level n folds the lines up to the next heading of level <= n:
@@ -96,8 +95,7 @@ URLCH		[^ \t\r\n<>()\[\]]
 ^#{1,6}{SPACE}*/{EOL}	{
 		int nLevel = 0;
 		while( yytext[nLevel]=='#' ) nLevel++;
-		SetStyle( MatchStart(), MatchStart()+nLevel, STYLE_MARK );
-		SetStyle( MatchStart()+nLevel, MatchEnd(), STYLE_H1+nLevel-1 );
+		SetStyle( MatchStart(), STYLE_MARK, MatchStart()+nLevel, STYLE_H1+nLevel-1, MatchEnd() );
 		HEADING_FOLD( nLevel );
 	}
 
@@ -119,8 +117,7 @@ URLCH		[^ \t\r\n<>()\[\]]
 				(yytext[nChr]>='0' && yytext[nChr]<='9') ||
 				yytext[nChr]=='.' || yytext[nChr]==')' )
 			nChr++;
-		SetStyle( MatchStart(), MatchStart()+nChr, STYLE_LIST );
-		SetStyle( MatchStart()+nChr, MatchEnd(), STYLE_TASK );
+		SetStyle( MatchStart(), STYLE_LIST, MatchStart()+nChr, STYLE_TASK, MatchEnd() );
 	}
 
  /* list item marker: -, *, +, 1. , 1) */
@@ -137,8 +134,7 @@ URLCH		[^ \t\r\n<>()\[\]]
 ^[ \t]{0,3}\[[^\]\r\n]+\]:[^\r\n]*	{
 		int nClose = 0;
 		while( yytext[nClose] && yytext[nClose]!=']' ) nClose++;
-		SetStyle( MatchStart(), MatchStart()+nClose+2, STYLE_REF );
-		SetStyle( MatchStart()+nClose+2, MatchEnd(), STYLE_URL );
+		SetStyle( MatchStart(), STYLE_REF, MatchStart()+nClose+2, STYLE_URL, MatchEnd() );
 	}
 
  /* fenced code block: ``` or ~~~, also indented (in a list item).
@@ -209,13 +205,11 @@ URLCH		[^ \t\r\n<>()\[\]]
 		if( nStart )
 			SetStyle( MatchStart(), MatchStart()+1, STYLE_MARK );
 		while( nClose<yyleng && yytext[nClose]!=']' ) nClose++;
-		SetStyle( MatchStart()+nStart, MatchStart()+nStart+1, STYLE_MARK );
-		SetStyle( MatchStart()+nStart+1, MatchStart()+nClose, STYLE_LINK );
+		SetStyle( MatchStart()+nStart, STYLE_MARK, MatchStart()+nStart+1, STYLE_LINK, MatchStart()+nClose );
 		int nAfter = MatchStart()+nClose+1;
 		SetStyle( MatchStart()+nClose, nAfter, STYLE_MARK );
 		if( nAfter<MatchEnd() ) {
-			SetStyle( nAfter, nAfter+1, STYLE_MARK );
-			SetStyle( nAfter+1, MatchEnd()-1, STYLE_URL );
+			SetStyle( nAfter, STYLE_MARK, nAfter+1, STYLE_URL, MatchEnd()-1 );
 			SetStyle( MatchEnd()-1, MatchEnd(), STYLE_MARK );
 		}
 	}
