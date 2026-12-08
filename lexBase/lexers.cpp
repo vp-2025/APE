@@ -171,7 +171,7 @@ CLexerInfo g_lexers[]={
 	{LEX_IDL,"IDL", {"*.idl"} },
 	{LEX_RC,"Resource", {"*.rc"} },
 	{LEX_JAVA,"Java", {"*.java"} },
-	{LEX_JS,"JavaScript", {"*.js"} },
+	{LEX_JS,"JavaScript", {"*.js", "*.mjs", "*.cjs"} },
 	{LEX_TS, "TypeScript", {"*.ts", "*.tsx", "*.mts", "*.cts"}},
 	{LEX_JSON,"JSON", {"*.json"} },
 	{LEX_PROTO,"ProtoBuf", {"*.proto"} },

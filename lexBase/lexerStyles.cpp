@@ -85,6 +85,29 @@ CLexerStyle styleCPP[] = {
 	{0}
 };
 
+/* style ids must match LexerJS.L */
+CLexerStyle styleJS[] = {
+	STYLE( STYLE_DEFAULT, "Default"),
+	STYLE( 0, "Text" ),
+	STYLE_BOLD( 1, "Keyword", clrKeyword ),
+	STYLE2( 9, "Global Object", RGB(0x80,0x00,0x80) ),
+	STYLE2( 16, "Function", RGB(0x00,0x50,0x90) ),
+	STYLE_ITALIC( 2, "Comment", clrComment ),
+	STYLE_ITALIC( 14, "Doc Comment", RGB(0x30,0x80,0x30) ),
+	STYLE_BOLD( 15, "Doc Tag", RGB(0x30,0x80,0x30) ),
+	STYLE2( 3, "Symbol", clrSymbol ),
+	STYLE2( 4, "String", clrString ),
+	STYLE2( 5, "Char", clrChar ),
+	STYLE2( 12, "Template", RGB(0x00,0x80,0x00) ),
+	STYLE2_BOLD( 13, "Template ${ }", RGB(0x00,0x60,0x00) ),
+	STYLE2( 10, "RegExp", clrRegExp ),
+	STYLE_BOLD( 11, "RegExp Flags", clrRegExp ),
+	STYLE2( 6, "Number", clrNumber ),
+	STYLE2( 7, "Decorator", clrPrepocessor ),
+	STYLE_EOL( 8, "Unquoted Values", -1, clrUnquoted ),
+	{0}
+};
+
 /* style ids must match LexerJSON.L */
 CLexerStyle styleJSON[] = {
 	STYLE( STYLE_DEFAULT, "Default"),
@@ -714,6 +737,7 @@ CLexerStyle styleFindResults[] = {
 CLexerStyles g_styles[] = {
 	{"Global", "global", styleGlobal},
 	{"C/C++", "cpp", styleCPP},
+	{"JavaScript", "js", styleJS},
 	{"Go", "go", styleGo},
 	{"JSON", "json", styleJSON},
 	{"HTML", "html", styleHTML},
@@ -757,7 +781,7 @@ CLexerStyle* GetLexerStyles( CSciWrapper& sci )
 		case LEX_JAVA:
 		case LEX_PROTO: return styleCPP;
 
-		case LEX_JS: return styleCPP;
+		case LEX_JS: return styleJS;
 		case LEX_GO: return styleGo;
 		case LEX_JSON: return styleJSON;
 

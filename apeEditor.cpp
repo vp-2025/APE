@@ -2615,10 +2615,12 @@ void CEditor::fillFuncs_int( CTabPage& page, int start, int end )
 	CSciWrapper& sci = page.sci;
 
 	int styComment = 2;
+	int styDocComment = 14;	// LexerJS.L
 	int stySymbol = 3;
 	if( isHtmlLexer(sci.Lexer()) )
 	{
 		styComment = 42;
+		styDocComment = 42;
 		stySymbol = 43;
 	}
 
@@ -2631,7 +2633,8 @@ void CEditor::fillFuncs_int( CTabPage& page, int start, int end )
 		CSciIterator itA(&sci,start), itB(&sci,end);
 		if( !std::regex_search(itA, itB, what, expr ) )
 			break;
-		if( what[0].first.getStyleAt()==styComment )
+		int sty = what[0].first.getStyleAt();
+		if( sty==styComment || sty==styDocComment )
 		{
 			start = what[0].second.getPos();
 		} else {

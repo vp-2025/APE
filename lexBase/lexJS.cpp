@@ -260,7 +260,7 @@ bool isJSSkipStyle(CSciWrapper& sci, int pos, bool bStringChar)
 				return true;
 	}
 	if( bStringChar && sci.Lexer()==LEX_JS )
-		if( style==4 || style==5 )
+		if( style==4 || style==5 || style==10 || style==11 || style==12 )	// strings, regexp, template
 			return true;
 	return false;
 }
@@ -270,8 +270,11 @@ bool isJSCode( CSciWrapper& sci )
 	if( sci.Lexer()==LEX_JS ) {
 		int style = sci.GetStyleAt(sci.GetCurrentPos());
 		return style!=2 &&	// comment
+			style!=14 && style!=15 &&	// doc comment
 			style!=4 &&		// string
-			style!=5;		// char
+			style!=5 &&		// char
+			style!=10 && style!=11 &&	// regexp
+			style!=12;		// template
 	}
 	if( isHtmlLexer(sci.Lexer())) {
 		int style = sci.GetStyleAt(sci.GetCurrentPos());
