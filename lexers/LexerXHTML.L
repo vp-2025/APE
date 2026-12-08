@@ -92,8 +92,7 @@ bool isJSKeyword( const char* szKW );
 	}
 
 <INTAG>{STYLE}{SPACE}={SPACE}\"	{
-									SetStyle( MatchStart(), STYLE_TAG_ATTR, MatchStart()+5, STYLE_SYMBOL, MatchEnd()-1 ); 
-									SetStyle(MatchEnd()-1, MatchEnd(), STYLE_CSS_SYMBOL); 
+									SetStyle( MatchStart(), STYLE_TAG_ATTR, MatchStart()+5, STYLE_SYMBOL, MatchEnd()-1, STYLE_CSS_SYMBOL, MatchEnd() ); 
 									BEGIN(INTAG_CSS_ATTR);
 								}
 <INTAG_CSS_ATTR>:					SetStyle(STYLE_CSS_SYMBOL); BEGIN(INTAG_CSS_VALUE);

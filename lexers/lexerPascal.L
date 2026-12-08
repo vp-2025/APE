@@ -62,17 +62,15 @@ bool isPascalKeyword( const char* text, bool& bInc, bool& bDec )
 						char* pText;
 						for( pText=yytext; *pText!='i'; pText++ );
 						int len = (pText-yytext);
-						SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TEXT, MatchStart()+len );
-						SetStyle( MatchStart()+len, STYLE_KW, MatchStart()+len+9, STYLE_TEXT, MatchEnd()-1 );
-						SetStyle( MatchEnd()-1, MatchEnd(), STYLE_SYMBOL );
+						SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TEXT, MatchStart()+len, STYLE_KW, MatchStart()+len+9 );
+						SetStyle( MatchStart()+len+9, STYLE_TEXT, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() );
 						}
 
 	={SPACE}interface	{
 						char* pText;
 						for( pText=yytext; *pText!='i'; pText++ );
 						int len = (pText-yytext);
-						SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TEXT, MatchStart()+len );
-						SetStyle( MatchStart()+len, MatchEnd(), STYLE_KW );
+						SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TEXT, MatchStart()+len, STYLE_KW, MatchEnd() );
 						levelIncrease();
 						}
 
@@ -81,14 +79,11 @@ bool isPascalKeyword( const char* text, bool& bInc, bool& bDec )
 						}
 
 	class{SPACE};		{
-						SetStyle( MatchStart(), STYLE_KW, MatchStart()+5, STYLE_TEXT, MatchEnd()-1 );
-						SetStyle( MatchEnd()-1, MatchEnd(), STYLE_SYMBOL );
+						SetStyle( MatchStart(), STYLE_KW, MatchStart()+5, STYLE_TEXT, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() );
 						}
 
 	class{SPACE}[oO][fF]{SPACE}{IDENT}; {
-						SetStyle( MatchStart(), MatchStart()+8, STYLE_KW ); // class of
-						SetStyle( MatchStart()+8, MatchEnd()-1, STYLE_TEXT ); // IDENT
-						SetStyle( MatchEnd()-1, MatchEnd(), STYLE_SYMBOL );
+						SetStyle( MatchStart(), STYLE_KW, MatchStart()+8, STYLE_TEXT, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() ); // class of IDENT ;
 						}
 
 	class{SPACE}\({SPACE}{IDENT}{SPACE}\){SPACE}; {

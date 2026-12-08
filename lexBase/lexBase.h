@@ -128,25 +128,27 @@ protected:
 
     CProgress* m_pProgress;
 
-    void SetStyle(int nStartPos, int nEndPos, int nStyle) {
-        m_pStyler->SetStyle(nStartPos, nEndPos, nStyle);
-        if( m_pProgress )
-            m_pProgress->next(m_pStyler->GetStylingPos());
-    }
-    // two adjacent ranges: [nPos1, nPos2) gets nStyle1, [nPos2, nPos3) gets nStyle2
-    void SetStyle(int nPos1, int nStyleA, int nPos2, int nStyleB, int nPos3) {
-        SetStyle(nPos1, nPos2, nStyleA);
-        SetStyle(nPos2, nPos3, nStyleB);
+    void SetStyle() {
+        SetStyle(YYState2Style(this->yy_start));
     }
     void SetStyle(int nStyle) {
         m_pStyler->SetStyle(MatchStart(), MatchEnd(), nStyle);
         if( m_pProgress )
             m_pProgress->next(m_pStyler->GetStylingPos());
     }
-    void SetStyle() {
-        m_pStyler->SetStyle(MatchStart(), MatchEnd(), YYState2Style(this->yy_start));
+    void SetStyle(int nStartPos, int nEndPos, int nStyle) {
+        m_pStyler->SetStyle(nStartPos, nEndPos, nStyle);
         if( m_pProgress )
             m_pProgress->next(m_pStyler->GetStylingPos());
+    }
+    void SetStyle(int nPos1, int nStyleA, int nPos2, int nStyleB, int nPos3) {
+        SetStyle(nPos1, nPos2, nStyleA);
+        SetStyle(nPos2, nPos3, nStyleB);
+    }
+    void SetStyle(int nPos1, int nStyleA, int nPos2, int nStyleB, int nPos3, int nStyleC, int nPos4) {
+        SetStyle(nPos1, nPos2, nStyleA);
+        SetStyle(nPos2, nPos3, nStyleB);
+        SetStyle(nPos3, nPos4, nStyleC);
     }
 
 private:

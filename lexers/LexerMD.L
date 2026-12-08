@@ -209,8 +209,7 @@ URLCH		[^ \t\r\n<>()\[\]]
 		int nAfter = MatchStart()+nClose+1;
 		SetStyle( MatchStart()+nClose, nAfter, STYLE_MARK );
 		if( nAfter<MatchEnd() ) {
-			SetStyle( nAfter, STYLE_MARK, nAfter+1, STYLE_URL, MatchEnd()-1 );
-			SetStyle( MatchEnd()-1, MatchEnd(), STYLE_MARK );
+			SetStyle( nAfter, STYLE_MARK, nAfter+1, STYLE_URL, MatchEnd()-1, STYLE_MARK, MatchEnd() );
 		}
 	}
 
