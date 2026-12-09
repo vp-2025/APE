@@ -67,6 +67,8 @@ public:
 	// the tree repaints only its text when the selection or the focus changes
 	void InvalidateRow(HTREEITEM h);
 	void InvalidateSelRow() { InvalidateRow(TreeView_GetSelection(m_hWnd)); }
+
+	void PopupPoint(int& x, int& y) const;
 private:
 	void drawStyled(NMTVCUSTOMDRAW* pCD, const vector<CRun>& runs);
 	COLORREF treeBack();          // the background color of the tree

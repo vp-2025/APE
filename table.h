@@ -86,6 +86,8 @@ public:
 	void SetSelCol(int col);     // + scrolled into view
 	void MoveSelCol(int delta);  // Left/Right: by the display order of the columns
 	LRESULT onCustomDraw(NMLVCUSTOMDRAW* pCD); // only the selected cell is highlighted
+
+	void PopupPoint(int& x, int& y) const;
 private:
 	LRESULT onHeaderDraw(NMCUSTOMDRAW* pCD);   // the header: its own background, the column of the selected cell marked
 	void invalidateHeader() { InvalidateRect(ListView_GetHeader(m_hWnd), nullptr, FALSE); }

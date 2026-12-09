@@ -145,16 +145,7 @@ void CEditor::onTableGoto( int row, int col, bool bFocus ) {
 }
 
 void CEditor::onPopupTable( int x, int y ) {
-	HWND hList = m_table.hWnd();
-	if( x==-1 && y==-1 ) { // from the keyboard: under the focused row
-		CRect r( 0, 0, 0, 0 );
-		int i = ListView_GetNextItem( hList, -1, LVNI_FOCUSED );
-		if( i>=0 )
-			ListView_GetItemRect( hList, i, &r, LVIR_BOUNDS );
-		POINT pt = { r.left, r.bottom };
-		::ClientToScreen( hList, &pt );
-		x = pt.x; y = pt.y;
-	}
+	if (x == -1 && y == -1) m_table.PopupPoint(x, y); // from the keyboard: under the focused row
 	static const wchar_t* sepNames[] = { L"Tab (\\t)", L"Semicolon (;)", L"Comma (,)" };
 	char sep = m_table.sep();
 	wstring wsAuto = tr(L"Auto");

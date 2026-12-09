@@ -172,15 +172,7 @@ void CEditor::onOutlineGoto( bool bFocus ) {
 
 void CEditor::onPopupOutline( int x, int y ) {
 	HWND hTree = m_outline.hWnd();
-	if( x==-1 && y==-1 ) { // from the keyboard: under the selected item
-		CRect r;
-		auto h = TreeView_GetSelection( hTree );
-		if( !h || !TreeView_GetItemRect(hTree, h, &r, TRUE) )
-			r = CRect( 0, 0, 0, 0 );
-		POINT pt = { r.left, r.bottom };
-		::ClientToScreen( hTree, &pt );
-		x = pt.x; y = pt.y;
-	}
+	if (x == -1 && y == -1) m_outline.PopupPoint(x, y); // from the keyboard: under the selected item
 	bool bItems = TreeView_GetCount( hTree )>0;
 	CMenu popup;
 	popup.Create(true);

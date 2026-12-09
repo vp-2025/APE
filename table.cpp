@@ -628,6 +628,17 @@ LRESULT CALLBACK CTable::ListProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPa
 	return DefSubclassProc(hWnd, msg, wParam, lParam);
 }
 
+void CTable::PopupPoint(int &x, int &y) const {
+	CRect r(0, 0, 0, 0);
+	int i = ListView_GetNextItem(m_hWnd, -1, LVNI_FOCUSED);
+	if (i >= 0)
+		ListView_GetItemRect(m_hWnd, i, &r, LVIR_BOUNDS);
+	POINT pt = {r.left, r.bottom};
+	::ClientToScreen(m_hWnd, &pt);
+	x = pt.x;
+	y = pt.y;
+}
+
 bool CTable::GetCellRange(CSciWrapper& sci, int line, int col, int& p1, int& p2) {
 	if( sci.hWnd() != m_hSci || line < 0 || line >= sci.GetLineCount() || col < 0 )
 		return false;

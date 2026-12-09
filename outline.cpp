@@ -445,6 +445,17 @@ COLORREF COutline::treeBack() {
 	return clr == (COLORREF)-1 ? GetSysColor(COLOR_WINDOW) : clr;
 }
 
+void COutline::PopupPoint(int &x, int &y) const {
+	CRect r;
+	auto h = TreeView_GetSelection(m_hWnd);
+	if (!h || !TreeView_GetItemRect(m_hWnd, h, &r, TRUE))
+		r = CRect(0, 0, 0, 0);
+	POINT pt = {r.left, r.bottom};
+	::ClientToScreen(m_hWnd, &pt);
+	x = pt.x;
+	y = pt.y;
+}
+
 // the text of the item by the runs: the colors, the backgrounds and the fonts of the editor;
 // the selected item as the selected cell of the table: its row tinted, its text on the selection color
 // (strong with one readable text color if the tree has the focus, else light with the colors of the editor)
