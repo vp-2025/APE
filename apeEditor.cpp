@@ -114,7 +114,7 @@ void CEditor::onCreate(HWND hWnd, bool bNewInstance) {
 	m_pnl.SetVisible( true );
 
 // Find Results =======================
-	m_results.Create( hWnd );
+	m_results.Create( hWnd, m_toolbar.GetFont() ); // the font of the outline and the table
 	m_results.tabs().SetActive( false ); // the editor has the focus
 	m_results.m_height = LoadIntVal( "main", "ResultsHeight", g_dpi.scale(m_results.m_height) );
 	LoadBool( "main", "ResultsSelectLine", m_results.m_bSelectLine );
@@ -305,28 +305,28 @@ void CEditor::onCommand( int cmd, int notify, CTabPage* pPage, int iTab )
 
 	// in the find results the folding commands fold the files (one level: children = the file itself)
 	if( m_results.hasFocus() ) {
-		CSciWrapper& sci = m_results.Cur()->sci();
+		CFindResults& res = *m_results.Cur();
 		switch( cmd ) {
 		case ID_FOLDING_TOGGLE: case ID_FOLDING_TOGGLECHILD:
-			sci.doFold( false, false );
+			res.FoldCur( 0 );
 			return;
 		case ID_FOLDING_COLLAPSE: case ID_FOLDING_COLLAPSECHILD:
-			sci.doFold( true, false );
+			res.FoldCur( 1 );
 			return;
 		case ID_FOLDING_EXPAND: case ID_FOLDING_EXPANDCHILD:
-			sci.doFold( false, true );
+			res.FoldCur( 2 );
 			return;
 		case ID_FOLDING_TOGGLEALL: case ID_FOLDING_COLLAPSEALL: case ID_FOLDING_EXPANDALL:
-			sci.doFoldAll( cmd==ID_FOLDING_TOGGLEALL, cmd==ID_FOLDING_COLLAPSEALL, cmd==ID_FOLDING_EXPANDALL );
+			res.FoldAll( cmd==ID_FOLDING_TOGGLEALL ? 0 : cmd==ID_FOLDING_COLLAPSEALL ? 1 : 2 );
 			return;
 		}
 	}
 
-	// the edit accelerators go to the editor, in the find results only copy & select all are done
+	// the edit accelerators go to the editor, in the find results only copy & select all are done (the selected rows)
 	if( notify==1 && m_results.hasFocus() )
 		switch( cmd ) {
-		case ID_EDIT_COPY: m_results.Cur()->sci().Copy(); return;
-		case ID_EDIT_SELECTALL: m_results.Cur()->sci().SelectAll(); return;
+		case ID_EDIT_COPY: m_results.Cur()->Copy(); return;
+		case ID_EDIT_SELECTALL: m_results.Cur()->SelectAll(); return;
 		case ID_EDIT_UNDO: case ID_EDIT_REDO: case ID_EDIT_CUT: case ID_EDIT_PASTE: case ID_EDIT_DELETE:
 		case ID_EDIT_READONLY: case ID_EDIT_UPPERCASE: case ID_EDIT_LOWERCASE:
 		case ID_EDIT_AUTOC: case ID_EDIT_CALLTIP: case ID_EDIT_JUMP:
@@ -587,8 +587,6 @@ void CEditor::onCommand( int cmd, int notify, CTabPage* pPage, int iTab )
 		g_options.Save();
 		for(auto& tabPage : m_vTabs)
 			tabPage.sci.SetViewWS(g_options.iViewWS);
-		for( int i=0; i<m_results.count(); i++ )
-			m_results.Get(i)->sci().SetViewWS(g_options.iViewWS);
 		break;
 	case ID_VIEW_EOL2:
 		g_options.bViewEOL = !page.sci.GetViewEOL();
@@ -796,6 +794,8 @@ void CEditor::onNotificationSci(SCNotification *pNS, CTabPage& page, int iTab) {
 LRESULT CEditor::onNotification( NMHDR* pNMHdr ) {
 	if( pNMHdr->hwndFrom==m_outline.hWnd() && m_outline.hWnd() )
 		return onNotificationOutline( pNMHdr );
+	if( CFindResults* pRes = m_results.FromHwnd(pNMHdr->hwndFrom) )
+		return onNotificationResults( *pRes, pNMHdr );
 	if( pNMHdr->hwndFrom==m_table.hWnd() && m_table.hWnd() )
 		return onNotificationTable( pNMHdr );
 	if( pNMHdr->code==NM_CLICK && pNMHdr->hwndFrom==m_statusbar.hWnd() ) {
@@ -846,9 +846,6 @@ LRESULT CEditor::onNotification( NMHDR* pNMHdr ) {
 	if( pNMHdr->hwndFrom==m_results.tabs().hWnd() ) {
 		if( pNMHdr->code==TCN_SELCHANGE )
 			m_results.Select( m_results.tabs().GetCurSel() );
-	} else
-	if( pNMHdr->hwndFrom==m_results.hWndCur() ) {
-		onNotificationResults( (SCNotification*)pNMHdr );
 	} else {
 		for( unsigned i=0; i < m_vTabs.size(); i++ )
 			if( pNMHdr->hwndFrom == m_vTabs[i].sci.hWnd() )
@@ -1435,7 +1432,7 @@ void CEditor::UpdateMenu( HMENU hMenu, CTabPage* pPage )
 	menu.Enable( ID_SEARCH_NEXTRESULT, !m_results.isEmpty() );
 	menu.Enable( ID_SEARCH_PREVRESULT, !m_results.isEmpty() );
 	if( m_results.hasFocus() ) { // the accelerators are for the find results
-		menu.Enable( ID_EDIT_COPY, m_results.Cur()->sci().hasSel() );
+		menu.Enable( ID_EDIT_COPY, m_results.Cur()->hasSel() );
 		menu.Enable( ID_EDIT_SELECTALL, true );
 	}
 
@@ -1469,24 +1466,26 @@ void CEditor::UpdateMenu( HMENU hMenu, CTabPage* pPage )
 
 	// folding: of the find results, if they have the focus
 	bool bResultsFold = m_results.hasFocus();
-	CSciWrapper* pFold = bResultsFold ? &m_results.Cur()->sci() : pPage ? &pPage->sci : nullptr;
+	bool bFold = bResultsFold ? m_results.Cur()->hasFolding() : pPage!=nullptr;
 	int foldExpanded = -1;
-	if( pFold ) {
+	if( bResultsFold ) // a file row or a result row: its file
+		foldExpanded = m_results.Cur()->FoldState();
+	else
+	if( pPage ) {
+		CSciWrapper* pFold = &pPage->sci;
 		int line = pFold->GetCurrentLine();
-		if( bResultsFold && !pFold->IsFoldHeader(line) ) // a result line: its file
-			line = pFold->GetFoldParent(line);
 		if( line>=0 && pFold->IsFoldHeader(line) )
 			foldExpanded = pFold->GetFoldExpanded(line) ? 1 : 0;
 	}
-	menu.Enable( ID_FOLDING_COLLAPSE, pFold!=0 && foldExpanded==1 );
-	menu.Enable( ID_FOLDING_COLLAPSECHILD, pFold!=0 && foldExpanded==1 );
-	menu.Enable( ID_FOLDING_EXPAND, pFold!=0 && foldExpanded==0 );
-	menu.Enable( ID_FOLDING_EXPANDCHILD, pFold!=0 && foldExpanded==0 );
-	menu.Enable( ID_FOLDING_TOGGLE, pFold!=0 && foldExpanded>=0 );
-	menu.Enable( ID_FOLDING_TOGGLECHILD, pFold!=0 && foldExpanded>=0 );
-	menu.Enable( ID_FOLDING_COLLAPSEALL, pFold!=0 );
-	menu.Enable( ID_FOLDING_EXPANDALL, pFold!=0 );
-	menu.Enable( ID_FOLDING_TOGGLEALL, pFold!=0 );
+	menu.Enable( ID_FOLDING_COLLAPSE, bFold && foldExpanded==1 );
+	menu.Enable( ID_FOLDING_COLLAPSECHILD, bFold && foldExpanded==1 );
+	menu.Enable( ID_FOLDING_EXPAND, bFold && foldExpanded==0 );
+	menu.Enable( ID_FOLDING_EXPANDCHILD, bFold && foldExpanded==0 );
+	menu.Enable( ID_FOLDING_TOGGLE, bFold && foldExpanded>=0 );
+	menu.Enable( ID_FOLDING_TOGGLECHILD, bFold && foldExpanded>=0 );
+	menu.Enable( ID_FOLDING_COLLAPSEALL, bFold );
+	menu.Enable( ID_FOLDING_EXPANDALL, bFold );
+	menu.Enable( ID_FOLDING_TOGGLEALL, bFold );
 
 	menu.EnableCheck( ID_TAB_PIN, pPage!=0, pPage && m_pin.isPinned(pPage->sFile) );
 	menu.Enable( ID_TAB_MOVE2NEWAPE, pPage!=0 && !pPage->bNew && !pPage->sci.isModified() );
@@ -1652,6 +1651,10 @@ LRESULT CEditor::WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 		break;
 
 	case WM_RESULTS_KEY:
+		if( wParam==0 ) { // arrows or click: the result is shown, the focus stays in the results (if m_bSelectLine)
+			if( m_results.m_bSelectLine && m_results.Cur() && !m_results.Cur()->isFilling() && m_results.Cur()->isNewResult() )
+				onResultGoto( false );
+		} else
 		if( wParam==VK_RETURN ) {
 			if( !m_results.Cur() || m_results.Cur()->ToggleFoldAtCaret() ) // on a file: collapse/expand
 				break;

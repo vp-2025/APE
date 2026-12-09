@@ -721,14 +721,12 @@ CLexerStyle styleMD[] = {
 	{ 0 }
 };
 
-/* the find/replace results pane, ids must match CFindResults::stXXX */
+// the find/replace results pane
 CLexerStyle styleFindResults[] = {
 	STYLE( STYLE_DEFAULT, "Default"),
 	STYLE( 0, "Text" ),
 	STYLE2( 1, "Line No", clrGrey ),
 	STYLE3_BOLD( 2, "Match", -1, RGB(0xFF,0xF0,0xA0) ),
-	STYLE_CHILD2( 2, 6, "Match Symbol", clrSymbol ),
-	STYLE2( 5, "Symbol", clrSymbol ),
 	STYLE2( 3, "Title", RGB(0x00,0x00,0x80) ),
 	STYLE2_BOLD( 4, "File", clrKeyword ),
 	{0}

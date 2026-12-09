@@ -4,7 +4,6 @@
 #include "tabs.h"
 #include <shellapi.h>
 
-#include <algorithm>
 #include "MRU.h"
 #include "BitmapMenu.h"
 #include "AccelMenu.h"
@@ -152,7 +151,7 @@ public:
 	// shared by them: apeEditor.cpp
 private:
 	enum CFocusView { viewEditor, viewResults, viewOutline, viewTable };
-	void SetActiveTabs( CFocusView view );	// the focused view has the colored current tab, the others are grey; the outline has no tabs
+	void SetActiveTabs( CFocusView view );	// the focused view has the colored current tab, the others are gray; the outline has no tabs
 	bool onSplitterMouse( UINT msg, const CPoint& pt );
 public:
 
@@ -165,7 +164,7 @@ public:
 private:
 	int ResultsH();	// height of the results with the splitter, 0 if hidden
 	CRect ResultsSplitterRect();
-	void onNotificationResults( SCNotification* pNS );
+	LRESULT onNotificationResults( CFindResults& res, NMHDR* pNMHdr );	// the list view of a results tab; returns the WM_NOTIFY result
 	void onResultGoto( bool bFocus );
 	void onResultNext( bool bNext );
 	void RerunResults( int i );	// the same search again into the results tab i, without the find dialog

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "sci.h"
+#include "styleFonts.h"
 #include <set>
 
 // Table: the current file as a table, View > Table; a list view at the bottom of the main window, above the search results
@@ -32,13 +33,13 @@ private:
 	bool m_bFilling{};
 	// the styles of the editor, read when first used; cleared by Fill() and applyTheme()
 	struct CAttr { bool bInit; COLORREF fore, back; bool bBack; int font; } m_attrs[256]{};
-	HFONT m_hFonts[4]{}; // [bold | italic<<1]; [0] is not used: the font of the list
+	CStyleFonts m_fonts; // the font of the list and its bold/italic variants
 	const CAttr& attr(int style);
 	void drawCell(HDC hDC, int row, int col, COLORREF back, COLORREF foreSel); // row: the item; foreSel -1: the colors of the styles
 	void drawLineNo(HDC hDC, int row, bool bCurRow); // row: the item
 	wstring columnName(int col); // the header line on: the cell of the first line, else (or empty) the 1-based index
-	vector<int> dataOrder(); // the data columns by the display order of the list (the columns can be dragged)
-	int lineNoWidth();
+	vector<int> dataOrder() const; // the data columns by the display order of the list (the columns can be dragged)
+	int lineNoWidth() const;
 	// cache: the last split line, LVN_GETDISPINFO asks for all the cells of a row one by one
 	int m_cacheLine{-1};
 	string m_cacheText;
@@ -49,10 +50,9 @@ private:
 	int m_selCol{};      // the column of the selected cell (data column, not the display order)
 
 	const vector<CCell>& cells(int line, string* pText = nullptr);
-	void invalidateRow(int row);
+	void invalidateRow(int row) const;
 	static LRESULT CALLBACK ListProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR ref);
 public:
-	~CTable() { for( HFONT h : m_hFonts ) if( h ) DeleteObject(h); }
 	static int SplitterH() { return g_dpi.scale(5); }
 	int m_height{200};      // with the splitter
 	bool m_bVisible{};      // View > Table; it is shown only if there is an editor
@@ -67,9 +67,9 @@ public:
 	char sep() const { return m_sep; }
 	bool hasFocus() const { return m_hWnd && ::GetFocus() == m_hWnd; }
 	bool isFilling() const { return m_bFilling; }
-	void Show(bool bShow);
+	void Show(bool bShow) const;
 	bool isShown() const { return (GetWindowLong(m_hWnd, GWL_STYLE) & WS_VISIBLE) != 0; }
-	void Move(int x, int y, int w, int h);
+	void Move(int x, int y, int w, int h) const;
 	void applyTheme();
 
 	void Fill(CSciWrapper& sci); // the columns and the row count, the cells are read when shown
@@ -80,7 +80,7 @@ public:
 	int selRow() const { return ListView_GetNextItem(m_hWnd, -1, LVNI_FOCUSED); } // the item, not the line
 	int selLine() const { int i = selRow(); return i < 0 ? -1 : i + m_first; }
 	int LineOfItem(int item) const { return item < 0 ? -1 : item + m_first; }
-	bool isHeaderLine(HWND hSci) const { return m_headerLine.count(hSci) > 0; }
+	bool isHeaderLine(HWND hSci) const { return m_headerLine.contains(hSci); }
 	void SetHeaderLine(HWND hSci, bool b) { if( b ) m_headerLine.insert(hSci); else m_headerLine.erase(hSci); } // then Fill()
 	int selCol() const { return m_selCol; }
 	void SetSelCol(int col);     // + scrolled into view
@@ -89,8 +89,8 @@ public:
 
 	void PopupPoint(int& x, int& y) const;
 private:
-	LRESULT onHeaderDraw(NMCUSTOMDRAW* pCD);   // the header: its own background, the column of the selected cell marked
-	void invalidateHeader() { InvalidateRect(ListView_GetHeader(m_hWnd), nullptr, FALSE); }
+	LRESULT onHeaderDraw(NMCUSTOMDRAW* pCD) const;   // the header: its own background, the column of the selected cell marked
+	void invalidateHeader() const { InvalidateRect(ListView_GetHeader(m_hWnd), nullptr, FALSE); }
 public:
 
 	// the cell of the editor text: positions in the editor; false if there is no such cell

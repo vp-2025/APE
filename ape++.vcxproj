@@ -744,6 +744,7 @@
     <ClInclude Include="tabs.h" />
     <ClInclude Include="findResults.h" />
     <ClInclude Include="outline.h" />
+    <ClInclude Include="styleFonts.h" />
     <ClInclude Include="table.h" />
     <ClInclude Include="theme.h" />
   </ItemGroup>

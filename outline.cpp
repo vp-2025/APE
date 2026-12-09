@@ -10,23 +10,12 @@ void COutline::Create(HWND hParent, HFONT hFont) {
 	m_hWnd = CreateWindowExW(WS_EX_CLIENTEDGE, WC_TREEVIEWW, L"",
 			WS_CHILD | WS_TABSTOP | TVS_HASBUTTONS | TVS_HASLINES | TVS_LINESATROOT | TVS_SHOWSELALWAYS | TVS_NOHSCROLL, // only the vertical scrollbar
 			0, 0, 0, 0, hParent, nullptr, g_hInst, nullptr);
-	if( hFont )
-		::SendMessage(m_hWnd, WM_SETFONT, (WPARAM)hFont, FALSE);
-	LOGFONT lf{}; // the comments, the template lines: bold, italic, bold italic
-	if( ::GetObject(hFont ? hFont : (HFONT)::GetStockObject(DEFAULT_GUI_FONT), sizeof(lf), &lf) ) {
-		LOGFONT lfBold = lf, lfItalic = lf, lfBoldItalic = lf;
-		lfBold.lfWeight = FW_BOLD;
-		lfItalic.lfItalic = 1;
-		lfBoldItalic.lfWeight = FW_BOLD;
-		lfBoldItalic.lfItalic = 1;
-		m_hFonts[1] = CreateFontIndirect(&lfBold);
-		m_hFonts[2] = CreateFontIndirect(&lfItalic);
-		m_hFonts[3] = CreateFontIndirect(&lfBoldItalic);
-	}
+	m_fonts.Create(hFont); // the comments, the template lines: bold, italic, bold italic
+	::SendMessage(m_hWnd, WM_SETFONT, (WPARAM)m_fonts.hFont, FALSE);
 	applyTheme();
 }
 
-void COutline::applyTheme() {
+void COutline::applyTheme() const {
 	g_theme.applySci(m_hWnd); // scrollbars + no 3D border in dark mode
 	bool bDark = g_theme.isDark();
 	TreeView_SetBkColor(m_hWnd, bDark ? CTheme::clrEditorBack : (COLORREF)-1);
@@ -53,19 +42,21 @@ static wstring lineText(CSciWrapper& sci, int line, size_t maxLen = 200) {
 struct CStyleAttrs {
 	struct CAttr { bool bInit; COLORREF fore, back; bool bBack; int font; } attrs[256]{};
 	COLORREF backDef;
-	explicit CStyleAttrs(CSciWrapper& sci) : backDef((COLORREF)sci.Call(SCI_STYLEGETBACK, STYLE_DEFAULT)) {}
-	const CAttr& get(CSciWrapper& sci, int style) {
-		CAttr& a = attrs[style & 0xFF];
-		if( !a.bInit ) {
-			a.bInit = true;
-			a.fore = (COLORREF)sci.Call(SCI_STYLEGETFORE, style);
-			a.back = (COLORREF)sci.Call(SCI_STYLEGETBACK, style);
-			a.bBack = a.back != backDef; // the background of the tree, else: JS/CSS in HTML, {{...}}
-			a.font = (sci.Call(SCI_STYLEGETBOLD, style) ? 1 : 0) | (sci.Call(SCI_STYLEGETITALIC, style) ? 2 : 0);
-		}
-		return a;
-	}
+	explicit CStyleAttrs(const CSciWrapper& sci) : backDef((COLORREF)sci.Call(SCI_STYLEGETBACK, STYLE_DEFAULT)) {}
+	const CAttr& get(const CSciWrapper& sci, int style);
 };
+
+const CStyleAttrs::CAttr & CStyleAttrs::get(const CSciWrapper &sci, int style) {
+	CAttr& a = attrs[style & 0xFF];
+	if( !a.bInit ) {
+		a.bInit = true;
+		a.fore = (COLORREF)sci.Call(SCI_STYLEGETFORE, style);
+		a.back = (COLORREF)sci.Call(SCI_STYLEGETBACK, style);
+		a.bBack = a.back != backDef; // the background of the tree, else: JS/CSS in HTML, {{...}}
+		a.font = (sci.Call(SCI_STYLEGETBOLD, style) ? 1 : 0) | (sci.Call(SCI_STYLEGETITALIC, style) ? 2 : 0);
+	}
+	return a;
+}
 
 // appends the styles of a line as runs of its item text, which is size chars (trimmed, a long line is cut)
 static void lineRuns(CSciWrapper& sci, int line, int size, CStyleAttrs& attrs, vector<COutline::CRun>& runs) {
@@ -229,7 +220,7 @@ void COutline::Fill(CSciWrapper& sci) {
 
 		m_headers[h] = line;
 		wstring path = (parents.empty() ? wstring() : parents.back().path + L"\n") + ws;
-		if( m_bSyncFold ? sci.GetFoldExpanded(line) : !collapsed.count(path) ) // as in the editor, or as it was
+		if( m_bSyncFold ? sci.GetFoldExpanded(line) : !collapsed.contains(path) ) // as in the editor, or as it was
 			expand.push_back(h);
 		parents.push_back({lvl, h, path});
 	}
@@ -242,7 +233,7 @@ void COutline::Fill(CSciWrapper& sci) {
 }
 
 // fast: without a selection the tree does not select the next item for every deleted one
-void COutline::deleteAll() {
+void COutline::deleteAll() const {
 	TreeView_SelectItem(m_hWnd, nullptr);
 	TreeView_DeleteAllItems(m_hWnd);
 }
@@ -267,7 +258,7 @@ void COutline::onSciClosed(HWND hSci) {
 	m_collapsed.erase(hSci);
 }
 
-wstring COutline::ItemText(HTREEITEM h) {
+wstring COutline::ItemText(HTREEITEM h) const {
 	wchar_t buf[512]{};
 	TVITEMW tvi{};
 	tvi.hItem = h;
@@ -278,7 +269,7 @@ wstring COutline::ItemText(HTREEITEM h) {
 	return buf;
 }
 
-wstring COutline::ItemPath(HTREEITEM h) {
+wstring COutline::ItemPath(HTREEITEM h) const {
 	wstring path = ItemText(h);
 	while( (h = TreeView_GetParent(m_hWnd, h)) != nullptr )
 		path = ItemText(h) + L"\n" + path;
@@ -349,7 +340,7 @@ void COutline::SelectLine(CSciWrapper& sci, int line) {
 	m_bFilling = false;
 }
 
-int COutline::GetLine(HTREEITEM h) {
+int COutline::GetLine(HTREEITEM h) const {
 	if( !h )
 		return -1;
 	TVITEMW tvi{};
@@ -423,13 +414,13 @@ LRESULT COutline::onCustomDraw(NMTVCUSTOMDRAW* pCD) {
 	}
 	case CDDS_ITEMPREPAINT: { // the styled items and the selected one: drawn over the tree's text
 		auto h = (HTREEITEM)pCD->nmcd.dwItemSpec;
-		return isSelected(h) || m_styled.count(h) ? CDRF_NOTIFYPOSTPAINT : CDRF_DODEFAULT;
+		return isSelected(h) || m_styled.contains(h) ? CDRF_NOTIFYPOSTPAINT : CDRF_DODEFAULT;
 	}
 	}
 	return CDRF_DODEFAULT;
 }
 
-void COutline::InvalidateRow(HTREEITEM h) {
+void COutline::InvalidateRow(HTREEITEM h) const {
 	RECT r{};
 	if( h && TreeView_GetItemRect(m_hWnd, h, &r, FALSE) ) { // FALSE: the whole line of the item
 		RECT rc;
@@ -440,7 +431,7 @@ void COutline::InvalidateRow(HTREEITEM h) {
 	}
 }
 
-COLORREF COutline::treeBack() {
+COLORREF COutline::treeBack() const {
 	COLORREF clr = TreeView_GetBkColor(m_hWnd);
 	return clr == (COLORREF)-1 ? GetSysColor(COLOR_WINDOW) : clr;
 }
@@ -459,7 +450,7 @@ void COutline::PopupPoint(int &x, int &y) const {
 // the text of the item by the runs: the colors, the backgrounds and the fonts of the editor;
 // the selected item as the selected cell of the table: its row tinted, its text on the selection color
 // (strong with one readable text color if the tree has the focus, else light with the colors of the editor)
-void COutline::drawStyled(NMTVCUSTOMDRAW* pCD, const vector<CRun>& runs) {
+void COutline::drawStyled(const NMTVCUSTOMDRAW* pCD, const vector<CRun>& runs) const {
 	auto h = (HTREEITEM)pCD->nmcd.dwItemSpec;
 	CRect r;
 	if( !TreeView_GetItemRect(m_hWnd, h, &r, TRUE) )
@@ -480,8 +471,7 @@ void COutline::drawStyled(NMTVCUSTOMDRAW* pCD, const vector<CRun>& runs) {
 	SetBkColor(hDC, clrBack);
 	ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &r, nullptr, 0, nullptr); // the text of the tree is erased
 	wstring ws = ItemText(h);
-	auto hFont = (HFONT)::SendMessage(m_hWnd, WM_GETFONT, 0, 0);
-	HGDIOBJ hOld = SelectObject(hDC, hFont);
+	HGDIOBJ hOld = SelectObject(hDC, m_fonts.hFont);
 	int pad = 2 * GetSystemMetrics(SM_CXBORDER); // as the tree
 	int x = r.left + pad;
 	if( bSel ) { // the selection starts at the left of the text, as the tree draws it
@@ -493,7 +483,7 @@ void COutline::drawStyled(NMTVCUSTOMDRAW* pCD, const vector<CRun>& runs) {
 	for( const CRun& run : runs ) {
 		if( pos + run.len > (int)ws.size() )
 			break;
-		SelectObject(hDC, run.font && m_hFonts[run.font] ? m_hFonts[run.font] : hFont);
+		SelectObject(hDC, m_fonts.font(run.font));
 		SIZE size{};
 		GetTextExtentPoint32W(hDC, ws.c_str() + pos, run.len, &size);
 		CRect rr(x, r.top, x + size.cx, r.bottom);

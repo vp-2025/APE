@@ -909,7 +909,8 @@ void CFindDlg::onFindInFiles() {
     CFindResults& results = pEditor->Results().Prepare(w2utf(wsFind), resultsInNewTab());
     results.m_params = getParams();
     results.Begin();
-    CSciWrapper sciDisk; // a file, which isn't opened in the editor, is loaded here
+    CSciWrapper sciDisk; // a file, which isn't opened in the editor, is searched here
+    HWND hSciCur = pCur ? pCur->sci.hWnd() : nullptr; // pCur: the tabs are added, the pointer can be moved
     bool bBadRE = false;
     for( const auto& sFile : files ) {
         CTabPage* pPage = pEditor->FindPage(sFile);
@@ -930,10 +931,25 @@ void CFindDlg::onFindInFiles() {
         vector<Sci_CharacterRange> ranges = findAll(pSrc, flags, s, 0, pSrc->GetTextLength(), bBadRE);
         if( bBadRE )
             break;
+        // a file with matches is opened in the editor: its lexer styles the lines of the results
+        if( !pPage && !ranges.empty() && pEditor->FileOpen(sFile, false) && (pPage = pEditor->FindPage(sFile)) != nullptr ) {
+            pSrc = &pPage->sci;
+            s = getFindStr(wsFind, pSrc->getEncoding() == encAnsi); // the same text, but loaded by the tab
+            ranges = findAll(pSrc, flags, s, 0, pSrc->GetTextLength(), bBadRE);
+            if( bBadRE )
+                break;
+        }
         results.AddFile(*pSrc, pPage ? pPage->sci.hWnd() : nullptr, sFile, ranges, true);
     }
     if( sciDisk.hWnd() )
         sciDisk.Destroy();
+    // back to the tab of the search
+    for( size_t i = 0; hSciCur && i < pEditor->m_vTabs.size(); i++ )
+        if( pEditor->m_vTabs[i].sci.hWnd() == hSciCur ) {
+            if( pEditor->GetCurPage() != &pEditor->m_vTabs[i] )
+                pEditor->SwitchToTab((int)i);
+            break;
+        }
 
     // "foo" - 12 matches, 9 lines, 3 files - Z:\src [*.cpp;*.h] - 120 files searched
     string sTitle = CFindResults::EscapeTitle('"' + w2utf(wsFind) + '"') + " - ";

@@ -1,8 +1,6 @@
 #include "stdafx.h"
 #include "resource.h"
 #include "apeEditor.h"
-#include "options.h"
-#include "lexerStyles.h"
 #include "lang.h"
 #include "theme.h"
 
@@ -90,44 +88,43 @@ void CEditor::onPopupResults( int x, int y ) {
 	CFindResults& res = *m_results.Cur();
 	CMenu popup;
 	popup.Create(true);
-//	popup.Append( ID_SEARCH_RESULTS_SELECTLINE, tr(L"Select Line on Navigate") ); todo
-//	popup.Check( ID_SEARCH_RESULTS_SELECTLINE, m_results.m_bSelectLine );
-//	popup.AppendSeparator();
 	popup.Append( ID_FOLDING_COLLAPSEALL, tr(L"Collapse All"), res.hasFolding() );
 	popup.Append( ID_FOLDING_EXPANDALL, tr(L"Expand All"), res.hasFolding() );
 	popup.AppendSeparator();
 	popup.Append( ID_VIEW_RESULTS, tr(L"Hide") );
+	if (x == -1 && y == -1) res.PopupPoint(x, y); // from the keyboard: under the focused row
 	switch( popup.TrackPopup(TPM_RETURNCMD, x, y, m_hWnd) ) {
-	case ID_FOLDING_COLLAPSEALL: res.FoldAll( true ); break;
-	case ID_FOLDING_EXPANDALL: res.FoldAll( false ); break;
-//	case ID_SEARCH_RESULTS_SELECTLINE: m_results.m_bSelectLine = !m_results.m_bSelectLine; break;
+	case ID_FOLDING_COLLAPSEALL: res.FoldAll( 1 ); break;
+	case ID_FOLDING_EXPANDALL: res.FoldAll( 2 ); break;
 	case ID_VIEW_RESULTS: ShowResults( false ); break;
 	}
 }
 
-void CEditor::onNotificationResults( SCNotification* pNS ) {
-	switch( pNS->nmhdr.code ) {
-	case SCN_FOCUSIN:
+LRESULT CEditor::onNotificationResults( CFindResults& res, NMHDR* pNMHdr ) {
+	switch( pNMHdr->code ) {
+	case NM_CUSTOMDRAW: // the rows in the styles of their editors
+		return res.onCustomDraw( (NMLVCUSTOMDRAW*)pNMHdr );
+	case LVN_GETDISPINFOW:
+		res.onGetDispInfo( (NMLVDISPINFOW*)pNMHdr );
+		break;
+	case NM_SETFOCUS:
 		SetActiveTabs( viewResults );
 		break;
-	case SCN_UPDATEUI: // arrows or click: the result is shown, the focus stays in the results (if m_bSelectLine)
-		if( m_results.m_bSelectLine && (pNS->updated & SC_UPDATE_SELECTION) && !m_results.Cur()->isFilling() && m_results.Cur()->isNewResult() )
-			onResultGoto( false );
-		break;
-	case SCN_DOUBLECLICK: // on a file: collapse/expand; on a result: selected in the editor, the focus goes there
-		if( pNS->line>=0 && m_results.Cur()->sci().IsFoldHeader( (int)pNS->line ) ) {
-			m_results.Cur()->sci().ToggleFold( (int)pNS->line );
-			break;
-		}
-		{
-			CSciWrapper& sci = m_results.Cur()->sci();
-			int pos = pNS->position>=0 ? (int)pNS->position : sci.GetCurrentPos();
-			sci.SetSel( pos, pos ); // not the word selected by the double-click: the match at the click
-			m_results.Cur()->isNewResult();
-			onResultGoto( true );
-		}
+	case LVN_ITEMCHANGED: { // arrows or click: the result is shown later, the focus stays in the results (if m_bSelectLine)
+		auto* p = (NMLISTVIEW*)pNMHdr;
+		if( (p->uNewState & LVIS_FOCUSED) && !(p->uOldState & LVIS_FOCUSED) && !res.isFilling() && &res==m_results.Cur() )
+			::PostMessage( m_hWnd, WM_RESULTS_KEY, 0, 0 ); // after the list has done its mouse/key message
 		break;
 	}
+	case NM_DBLCLK: // on a file: collapse/expand; on a result: selected in the editor, the focus goes there
+		if( &res!=m_results.Cur() || res.ToggleFoldAtCaret() )
+			break;
+		res.isNewResult();
+		onResultGoto( true );
+		::PostMessage( m_hWnd, WM_FOCUS_EDITOR, 0, 0 ); // the list ends the double-click
+		return TRUE;
+	}
+	return 0;
 }
 
 void CEditor::RerunResults( int i ) {
@@ -159,13 +156,16 @@ void CEditor::onResultGoto( bool bFocus ) {
 	if( !pRes || iMatch<0 )
 		return;
 	CFindResult res = *pRes; // FileOpen() can do anything
+	const CFindFile& file = m_results.Cur()->FileOf( res );
+	string sFile = file.sFile;
+	HWND hSci = file.hSci;
 
 	int iTab = -1;
 	for( size_t i=0; i<m_vTabs.size(); i++ )
-		if( res.hSci && m_vTabs[i].sci.hWnd()==res.hSci )
+		if( hSci && m_vTabs[i].sci.hWnd()==hSci )
 			iTab = (int)i;
 	if( iTab<0 ) { // the tab is closed: open the file again, or switch to it, if it is opened again
-		if( !FileOpen(res.sFile, false) )
+		if( !FileOpen(sFile, false) )
 			return;
 		iTab = m_tabs.GetCurSel();
 	} else

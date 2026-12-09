@@ -1,6 +1,7 @@
 #pragma once
 
 #include "sci.h"
+#include "styleFonts.h"
 #include <map>
 #include <set>
 
@@ -22,19 +23,18 @@ public:
 	struct CRun { int len; COLORREF fore, back; bool bBack; int font; }; // fore -1: the text color of the tree
 private:
 	std::map<HTREEITEM, vector<CRun>> m_styled; // every item: its text by the styles of the editor
-	HFONT m_hFonts[4]{};                    // [bold | italic<<1]; [0] is not used: the font of the tree
+	CStyleFonts m_fonts;                    // the font of the tree and its bold/italic variants
 	std::map<HWND, std::set<wstring>> m_collapsed; // !m_bSyncFold: per editor, the paths of the collapsed items
 	bool m_bFilling{};
 	static constexpr int maxAllLines = 20000; // a bigger file: only the fold headers, the tree would be too slow
 
-	wstring ItemText(HTREEITEM h);
-	wstring ItemPath(HTREEITEM h); // the texts from the root, '\n' separated
+	wstring ItemText(HTREEITEM h) const;
+	wstring ItemPath(HTREEITEM h) const; // the texts from the root, '\n' separated
 	void saveCollapsed();          // !m_bSyncFold: before the tree is cleared
-	void deleteAll();              // all the items, fast
+	void deleteAll() const;              // all the items, fast
 	void expandChildren(HTREEITEM h, bool bExpand); // all the children of the item
 
 public:
-	~COutline() { for( HFONT h : m_hFonts ) if( h ) DeleteObject(h); }
 	static int SplitterW() { return g_dpi.scale(5); }
 	int m_width{250};         // with the splitter
 	bool m_bVisible{};        // View > Outline; it is shown only if there is an editor
@@ -49,28 +49,28 @@ public:
 	bool isFilling() const { return m_bFilling; }
 	void Show(bool bShow) const { ::ShowWindow(m_hWnd, bShow ? SW_SHOW : SW_HIDE); }    // the window, m_bVisible is not changed
 	bool isShown() const { return (GetWindowLong(m_hWnd, GWL_STYLE) & WS_VISIBLE) != 0; }
-	void Move(int x, int y, int w, int h) { ::MoveWindow(m_hWnd, x, y, max(w, 0), max(h, 0), TRUE); }
-	void applyTheme();
+	void Move(int x, int y, int w, int h) const { ::MoveWindow(m_hWnd, x, y, max(w, 0), max(h, 0), TRUE); }
+	void applyTheme() const;
 
 	void Fill(CSciWrapper& sci); // rebuilds the tree from the fold levels
 	void Clear();
 	void onSciClosed(HWND hSci);
 
 	void SelectLine(CSciWrapper& sci, int line); // the innermost item containing the line, the editor is not moved
-	int GetLine(HTREEITEM h);   // the line of the item, -1 if none
-	int GetSelLine() { return GetLine(TreeView_GetSelection(m_hWnd)); }
+	int GetLine(HTREEITEM h) const;   // the line of the item, -1 if none
+	int GetSelLine() const { return GetLine(TreeView_GetSelection(m_hWnd)); }
 	void SyncFold(CSciWrapper& sci); // m_bSyncFold: the editor folding -> expanded/collapsed items
 	void onItemExpanded(const NMTREEVIEWW* p, CSciWrapper& sci); // by the user: folds the editor (m_bSyncFold); with Shift also the children
 	void ExpandAll(bool bExpand);    // only the tree: !m_bSyncFold
 	LRESULT onCustomDraw(NMTVCUSTOMDRAW* pCD); // the items as their lines in the editor
 	// the whole row of the item: the selected one is tinted from the left edge to the right one,
 	// the tree repaints only its text when the selection or the focus changes
-	void InvalidateRow(HTREEITEM h);
-	void InvalidateSelRow() { InvalidateRow(TreeView_GetSelection(m_hWnd)); }
+	void InvalidateRow(HTREEITEM h) const;
+	void InvalidateSelRow() const { InvalidateRow(TreeView_GetSelection(m_hWnd)); }
 
 	void PopupPoint(int& x, int& y) const;
 private:
-	void drawStyled(NMTVCUSTOMDRAW* pCD, const vector<CRun>& runs);
-	COLORREF treeBack();          // the background color of the tree
-	bool isSelected(HTREEITEM h) { return h && h == TreeView_GetSelection(m_hWnd); }  // the selected item: drawn as the selected cell of the table
+	void drawStyled(const NMTVCUSTOMDRAW* pCD, const vector<CRun>& runs) const;
+	COLORREF treeBack() const;          // the background color of the tree
+	bool isSelected(HTREEITEM h) const { return h && h == TreeView_GetSelection(m_hWnd); }  // the selected item: drawn as the selected cell of the table
 };

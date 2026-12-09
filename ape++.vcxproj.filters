@@ -179,6 +179,9 @@
     <ClInclude Include="findResults.h">
       <Filter>windows</Filter>
     </ClInclude>
+    <ClInclude Include="styleFonts.h">
+      <Filter>windows</Filter>
+    </ClInclude>
     <ClInclude Include="outline.h">
       <Filter>windows</Filter>
     </ClInclude>

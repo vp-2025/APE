@@ -10,19 +10,8 @@ void CTable::Create(HWND hParent, HFONT hFont) {
 	m_hWnd = CreateWindowExW(WS_EX_CLIENTEDGE, WC_LISTVIEWW, L"",
 			WS_CHILD | WS_TABSTOP | LVS_REPORT | LVS_OWNERDATA | LVS_SINGLESEL | LVS_SHOWSELALWAYS,
 			0, 0, 0, 0, hParent, nullptr, g_hInst, nullptr);
-	if( hFont )
-		::SendMessage(m_hWnd, WM_SETFONT, (WPARAM)hFont, FALSE);
-	LOGFONT lf{}; // the styles of the editor: bold, italic, bold italic
-	if( ::GetObject(hFont ? hFont : (HFONT)::GetStockObject(DEFAULT_GUI_FONT), sizeof(lf), &lf) ) {
-		LOGFONT lfBold = lf, lfItalic = lf, lfBoldItalic = lf;
-		lfBold.lfWeight = FW_BOLD;
-		lfItalic.lfItalic = 1;
-		lfBoldItalic.lfWeight = FW_BOLD;
-		lfBoldItalic.lfItalic = 1;
-		m_hFonts[1] = CreateFontIndirect(&lfBold);
-		m_hFonts[2] = CreateFontIndirect(&lfItalic);
-		m_hFonts[3] = CreateFontIndirect(&lfBoldItalic);
-	}
+	m_fonts.Create(hFont); // the styles of the editor: bold, italic, bold italic
+	::SendMessage(m_hWnd, WM_SETFONT, (WPARAM)m_fonts.hFont, FALSE);
 	::SendMessage(m_hWnd, CCM_SETUNICODEFORMAT, TRUE, 0); // LVN_GETDISPINFOW
 	// full row select: a click anywhere in the row selects it; only the cell is drawn selected (onCustomDraw)
 	ListView_SetExtendedListViewStyle(m_hWnd, LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES | LVS_EX_DOUBLEBUFFER | LVS_EX_HEADERDRAGDROP);
@@ -31,11 +20,11 @@ void CTable::Create(HWND hParent, HFONT hFont) {
 	applyTheme();
 }
 
-void CTable::Show(bool bShow) {
+void CTable::Show(bool bShow) const {
 	::ShowWindow(m_hWnd, bShow ? SW_SHOW : SW_HIDE);
 }
 
-void CTable::Move(int x, int y, int w, int h) {
+void CTable::Move(int x, int y, int w, int h) const {
 	::MoveWindow(m_hWnd, x, y, max(w, 0), max(h, 0), TRUE);
 }
 
@@ -102,7 +91,7 @@ template<class F> static void forLines(HWND hSci, int maxLines, F f) {
 
 // the separator, which gives the same number (> 1) of cells in the most lines; the order wins on a tie
 char CTable::DetectSep(CSciWrapper& sci) {
-	static const char seps[] = {'\t', ';', ','};
+	static constexpr char seps[] = {'\t', ';', ','};
 	int score[3]{};
 	vector<CCell> cells;
 	for( int k = 0; k < 3; k++ ) {
@@ -196,7 +185,7 @@ void CTable::Fill(CSciWrapper& sci) {
 	memset(m_attrs, 0, sizeof(m_attrs)); // another file, another lexer; or the Colors are changed
 	m_hSci = sci.hWnd();
 	m_bAnsi = sci.getEncoding() == encAnsi;
-	static const char seps[] = {0, '\t', ';', ','};
+	static constexpr char seps[] = {0, '\t', ';', ','};
 	char sep = m_sepMode == sepAuto ? DetectSep(sci) : seps[m_sepMode];
 	bool bNewSep = sep != m_sep;
 	m_sep = sep;
@@ -275,7 +264,7 @@ void CTable::Fill(CSciWrapper& sci) {
 	m_bFilling = false;
 }
 
-void CTable::invalidateRow(int row) {
+void CTable::invalidateRow(int row) const {
 	RECT r;
 	if( row >= 0 && ListView_GetItemRect(m_hWnd, row, &r, LVIR_BOUNDS) )
 		InvalidateRect(m_hWnd, &r, FALSE);
@@ -343,7 +332,7 @@ void CTable::SetSelCol(int col) {
 		ListView_Scroll(m_hWnd, dx, 0);
 }
 
-vector<int> CTable::dataOrder() {
+vector<int> CTable::dataOrder() const {
 	vector<int> all(m_cols + 1), order; // the list columns by the display order -> the data columns
 	if( m_cols <= 0 )
 		return order;
@@ -451,8 +440,7 @@ void CTable::drawCell(HDC hDC, int row, int col, COLORREF back, COLORREF foreSel
 
 	int saved = SaveDC(hDC);
 	IntersectClipRect(hDC, r.left, r.top, r.right, r.bottom); // the text is clipped by the cell
-	auto hFont = (HFONT)::SendMessage(m_hWnd, WM_GETFONT, 0, 0);
-	HGDIOBJ hOld = SelectObject(hDC, hFont);
+	HGDIOBJ hOld = SelectObject(hDC, m_fonts.hFont);
 	int x = r.left + g_dpi.scale(6); // as the list view
 	int n = p2 - p1;
 	for( int i = 0; i < n && x < r.right; ) {
@@ -467,7 +455,7 @@ void CTable::drawCell(HDC hDC, int row, int col, COLORREF back, COLORREF foreSel
 			if( ch < ' ' )
 				ch = ' ';
 		const CAttr& a = attr(style);
-		SelectObject(hDC, a.font && m_hFonts[a.font] ? m_hFonts[a.font] : hFont);
+		SelectObject(hDC, m_fonts.font(a.font));
 		SIZE size{};
 		GetTextExtentPoint32W(hDC, ws.c_str(), (int)ws.size(), &size);
 		RECT rr = {x, r.top, x + size.cx, r.bottom};
@@ -481,7 +469,7 @@ void CTable::drawCell(HDC hDC, int row, int col, COLORREF back, COLORREF foreSel
 	RestoreDC(hDC, saved);
 }
 
-int CTable::lineNoWidth() {
+int CTable::lineNoWidth() const {
 	wstring ws(to_wstring(max(m_rows + m_first, 1)).size() + 1, L'9'); // + a digit of room
 	return (int)::SendMessage(m_hWnd, LVM_GETSTRINGWIDTHW, 0, (LPARAM)ws.c_str()) + g_dpi.scale(14);
 }
@@ -506,8 +494,7 @@ void CTable::drawLineNo(HDC hDC, int row, bool bCurRow) {
 	SetBkColor(hDC, back);
 	ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &r, nullptr, 0, nullptr);
 	wstring ws = to_wstring(row + m_first + 1); // the line number in the file
-	auto hFont = (HFONT)::SendMessage(m_hWnd, WM_GETFONT, 0, 0);
-	HGDIOBJ hOld = SelectObject(hDC, bCurRow && m_hFonts[1] ? m_hFonts[1] : hFont);
+	HGDIOBJ hOld = SelectObject(hDC, m_fonts.fontBold(bCurRow));
 	SetTextColor(hDC, fore);
 	SetBkMode(hDC, TRANSPARENT);
 	RECT rt = r;
@@ -517,7 +504,7 @@ void CTable::drawLineNo(HDC hDC, int row, bool bCurRow) {
 	SelectObject(hDC, hOld);
 }
 
-LRESULT CTable::onHeaderDraw(NMCUSTOMDRAW* pCD) {
+LRESULT CTable::onHeaderDraw(NMCUSTOMDRAW* pCD) const {
 	HWND hHeader = pCD->hdr.hwndFrom;
 	bool bDark = g_theme.isDark();
 	COLORREF clrBack = bDark ? CTheme::clrCtrl : GetSysColor(COLOR_BTNFACE);
