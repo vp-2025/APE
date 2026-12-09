@@ -13,6 +13,7 @@ enum {
 	LEX_RC,
 	LEX_JAVA,
 	LEX_JS,
+	LEX_TS,
 	LEX_PROTO,
 	LEX_XHTML,
 	LEX_GOTPL,
@@ -39,8 +40,7 @@ enum {
 	LEX_TEXT,
 	LEX_JSON,
 	LEX_PYTHON,
-	LEX_CMD,
-	LEX_TS
+	LEX_CMD
 };
 
 struct CLexerInfo {

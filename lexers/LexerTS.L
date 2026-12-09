@@ -3,12 +3,13 @@
 *		TypeScript: *.ts *.mts *.cts
 *
 *   keywords of JavaScript and TypeScript, the built-in types and global objects,
-*   @decorators, numbers (0x 0o 0b, 1_000, 10n), 'strings' "strings",
+*   function names: name( , @decorators, numbers (0x 0o 0b, 1_000, 10n), 'strings' "strings",
 *   `template ${literals}` - also nested, /regular expressions/flags,
 *   // comments, /* comments * /, /** doc comments * /
 *
 *   a '/' starts a regular expression where a value is expected: at the start,
 *   after an operator, ( , [ , { or a keyword like return - else it divides.
+*   after '.' or '?.' a word is a property: obj.get() obj.delete() obj.type
 *   folding: { } ( ) [ ] and the multi-line comments
 *
 *   m_stateExt (saved in the line state): the open ${ } of templates, a stack of
@@ -54,6 +55,7 @@ REGEXP	\/([^*\/\\\[\r\n]|\\.|{RECLASS})([^\/\\\[\r\n]|\\.|{RECLASS})*\/[dgimsuyv
 #define STYLE_REGEXP		10
 #define STYLE_DOCCOMMENT	11
 #define STYLE_SUBST			12
+#define STYLE_FUNCTION		16		// name(
 
 static CKeywords kwTS(
 	// JavaScript
@@ -95,9 +97,26 @@ static CKeywords kwBeforeValue(
 
 %{
 	bool bValue = true;						// a value is expected: a '/' starts a regular expression
+	bool bDot = false;						// after . or ?. : the next word is a property
 
 	auto setDepth = [&]( int i, int depth ) {
 		m_stateExt = (m_stateExt & ~(0xF << SUBST_SHIFT(i))) | ((depth & 0xF) << SUBST_SHIFT(i));
+	};
+
+	/* style a word; bCall: '(' follows */
+	auto styleWord = [&]( const char* word, bool bCall ) {
+		bool bProp = bDot;
+		bDot = false;
+		if( !bProp && kwTS.is(word) ) {				// if( for( function( stay keywords
+			SetStyle( STYLE_KEYWORD );
+			bValue = kwBeforeValue.is(word);
+			return;
+		}
+		bValue = false;
+		if( bCall )
+			SetStyle( STYLE_FUNCTION );
+		else
+			SetStyle( !bProp && kwType.is(word) ? STYLE_TYPE : STYLE_TEXT );
 	};
 %}
 
@@ -125,15 +144,14 @@ static CKeywords kwBeforeValue(
 
 	"@"{WORD}(\.{WORD})*	SetStyle( STYLE_DECORATOR ); bValue = false;
 
-	"#"?{WORD}				{
-		if( kwTS.is(yytext) ) {
-			SetStyle( STYLE_KEYWORD );
-			bValue = kwBeforeValue.is(yytext);
-		} else {
-			SetStyle( kwType.is(yytext) ? STYLE_TYPE : STYLE_TEXT );
-			bValue = false;
-		}
+	 /* a function name: name( or name ( - the ( is styled by the rule below */
+	"#"?{WORD}{WS}*"("		{
+		int n = 0;
+		while( n < yyleng && yytext[n]!=' ' && yytext[n]!='\t' && yytext[n]!='(' ) n++;
+		yyless( n );
+		styleWord( yytext, true );
 	}
+	"#"?{WORD}				styleWord( yytext, false );
 
 	 /* numbers - "n" makes a BigInt */
 	0[xX]{HEXS}n?			|
@@ -166,8 +184,11 @@ static CKeywords kwBeforeValue(
 	[(\[]					SetStyle( STYLE_SYMBOL ); levelIncrease(); bValue = true;
 	[)\]]					SetStyle( STYLE_SYMBOL ); levelDecrease(); bValue = false;
 
+	"?."					SetStyle( STYLE_SYMBOL ); bDot = true;	/* optional chaining: a?.b */
+	"..."					SetStyle( STYLE_SYMBOL ); bValue = true; bDot = false;	/* spread */
+	"."						SetStyle( STYLE_SYMBOL ); bDot = true;
 	"++"|"--"				SetStyle( STYLE_SYMBOL );			/* i++ / x - doesn't change, what is expected */
-	{SYMB}					SetStyle( STYLE_SYMBOL ); bValue = true;
+	{SYMB}					SetStyle( STYLE_SYMBOL ); bValue = true; bDot = false;
 
 	{EOL}					SetStyle( CSciStyler::styleEOL );
 }
