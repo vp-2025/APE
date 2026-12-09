@@ -56,7 +56,7 @@ VAR			[$@%]\([a-zA-Z_.0-9]+\)
 		pText++;
 		if( *pText=='?' ) pText++;
 		BEGIN(INTAG); 
-		SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+(pText-yytext), STYLE_TAG_NAME, MatchEnd() );
+		SetStyle2( MatchStart(), STYLE_SYMBOL, MatchStart()+(pText-yytext), STYLE_TAG_NAME, MatchEnd() );
 		levelIncrease();
 }
 
@@ -64,7 +64,7 @@ VAR			[$@%]\([a-zA-Z_.0-9]+\)
 		char* pText = yytext;
 		pText+=2;
 		BEGIN(INTAG); 
-		SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+(pText-yytext), STYLE_TAG_NAME, MatchEnd() );
+		SetStyle2( MatchStart(), STYLE_SYMBOL, MatchStart()+(pText-yytext), STYLE_TAG_NAME, MatchEnd() );
 		levelDecrease();
 }
 
@@ -76,10 +76,10 @@ VAR			[$@%]\([a-zA-Z_.0-9]+\)
 	{ATTR_NAME}	SetStyle( STYLE_TAG_ATTR );
 	={SPACE}[0-9]+	|
 	={SPACE}#[0-9a-fA-F]+	{
-		SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TAG_NUMBER, MatchEnd() );
+		SetStyle2( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TAG_NUMBER, MatchEnd() );
 	}
 	={SPACE}[a-zA-Z0-9_][a-zA-Z0-9_%]*	{
-		SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TAG_TEXT, MatchEnd() );
+		SetStyle2( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TAG_TEXT, MatchEnd() );
 	}
 	=			SetStyle(STYLE_SYMBOL);
 	\"			BEGIN(STRING); SetStyle();		

@@ -64,7 +64,7 @@ TOKEN	[^ \t\r\n=:,$]+
 
 	 /* -Dname=value */
 	"-D"[^ \t\r\n=]+		{
-		SetStyle( MatchStart(), STYLE_OPTION, MatchStart()+2, STYLE_NAME, MatchEnd() );
+		SetStyle2( MatchStart(), STYLE_OPTION, MatchStart()+2, STYLE_NAME, MatchEnd() );
 		BEGIN(VALUE);
 	}
 

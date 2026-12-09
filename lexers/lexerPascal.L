@@ -62,28 +62,28 @@ bool isPascalKeyword( const char* text, bool& bInc, bool& bDec )
 						char* pText;
 						for( pText=yytext; *pText!='i'; pText++ );
 						int len = (pText-yytext);
-						SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TEXT, MatchStart()+len, STYLE_KW, MatchStart()+len+9 );
-						SetStyle( MatchStart()+len+9, STYLE_TEXT, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() );
+						SetStyle3( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TEXT, MatchStart()+len, STYLE_KW, MatchStart()+len+9 );
+						SetStyle2( MatchStart()+len+9, STYLE_TEXT, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() );
 						}
 
 	={SPACE}interface	{
 						char* pText;
 						for( pText=yytext; *pText!='i'; pText++ );
 						int len = (pText-yytext);
-						SetStyle( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TEXT, MatchStart()+len, STYLE_KW, MatchEnd() );
+						SetStyle3( MatchStart(), STYLE_SYMBOL, MatchStart()+1, STYLE_TEXT, MatchStart()+len, STYLE_KW, MatchEnd() );
 						levelIncrease();
 						}
 
 	of{SPACE}object;	{ // sample : procedure ... of object;
-						SetStyle( MatchStart(), STYLE_KW, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() );
+						SetStyle2( MatchStart(), STYLE_KW, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() );
 						}
 
 	class{SPACE};		{
-						SetStyle( MatchStart(), STYLE_KW, MatchStart()+5, STYLE_TEXT, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() );
+						SetStyle3( MatchStart(), STYLE_KW, MatchStart()+5, STYLE_TEXT, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() );
 						}
 
 	class{SPACE}[oO][fF]{SPACE}{IDENT}; {
-						SetStyle( MatchStart(), STYLE_KW, MatchStart()+8, STYLE_TEXT, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() ); // class of IDENT ;
+						SetStyle3( MatchStart(), STYLE_KW, MatchStart()+8, STYLE_TEXT, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() ); // class of IDENT ;
 						}
 
 	class{SPACE}\({SPACE}{IDENT}{SPACE}\){SPACE}; {
@@ -97,7 +97,7 @@ bool isPascalKeyword( const char* text, bool& bInc, bool& bDec )
 						}
 
 	[eE][nN][dD].		{
-						SetStyle( MatchStart(), STYLE_KW, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() );
+						SetStyle2( MatchStart(), STYLE_KW, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() );
 						levelDecrease();
 						}
 

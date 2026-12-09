@@ -138,8 +138,8 @@ bool isCssValue( const char* text );
 
  /* function: rgb( var( calc( ... */
 <VALUE,ATRULE>{
-	[uU][rR][lL]\(		SetStyle( MatchStart(), STYLE_CSS_FUNCTION, MatchEnd()-1, STYLE_CSS_VAL, MatchEnd() ); BEGIN(URL);
-	{IDENT}\(			SetStyle( MatchStart(), STYLE_CSS_FUNCTION, MatchEnd()-1, STYLE_CSS_VAL, MatchEnd() );
+	[uU][rR][lL]\(		SetStyle2( MatchStart(), STYLE_CSS_FUNCTION, MatchEnd()-1, STYLE_CSS_VAL, MatchEnd() ); BEGIN(URL);
+	{IDENT}\(			SetStyle2( MatchStart(), STYLE_CSS_FUNCTION, MatchEnd()-1, STYLE_CSS_VAL, MatchEnd() );
 }
 
 <URL>{
@@ -159,7 +159,7 @@ bool isCssValue( const char* text );
 		char ch = yytext[n]; yytext[n] = 0;
 		int style = isCssKeyword(yytext) ? STYLE_CSS_ATTR_KW : STYLE_CSS_ATTR;
 		yytext[n] = ch;
-		SetStyle( MatchStart(), style, MatchStart()+n, STYLE_CSS, MatchEnd()-1, STYLE_CSS_SYMBOL, MatchEnd() );
+		SetStyle3( MatchStart(), style, MatchStart()+n, STYLE_CSS, MatchEnd()-1, STYLE_CSS_SYMBOL, MatchEnd() );
 	}
 	{IDENT}				if( isCssValue(yytext) ) SetStyle(STYLE_CSS_VAL_KW); else SetStyle(STYLE_CSS_VAL);	// screen and not only ...
 	{NUM}{UNIT}?		SetStyle(STYLE_CSS_NUMBER);

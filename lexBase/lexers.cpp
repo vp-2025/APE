@@ -290,26 +290,26 @@ void onStyleNeeded( CSciWrapper& sci, const string& sFile, int posTo ) {
 		case LEX_RC:	{ CLexerCPP lexer( &styler, 5 ); lexer.Style( posTo ); } break;
 		case LEX_JAVA:	{ CLexerCPP lexer( &styler, 6 ); lexer.Style( posTo ); } break;
 		case LEX_PROTO:	{ CLexerCPP lexer( &styler, 7 ); lexer.Style( posTo ); } break;
-		case LEX_JS:	{ CLexerJS lexer( &styler ); lexer.Style( posTo ); } break;
-		case LEX_JSON:	{ CLexerJSON lexer( &styler, 0 ); lexer.Style( posTo ); } break;
-		case LEX_GO:	{ CLexerGo lexer( &styler, 0 ); lexer.Style( posTo ); } break;
+		case LEX_JS:	{ CLexerJS lexer(&styler); lexer.Style( posTo ); } break;
+		case LEX_JSON:	{ CLexerJSON lexer(&styler); lexer.Style( posTo ); } break;
+		case LEX_GO:	{ CLexerGo lexer(&styler); lexer.Style( posTo ); } break;
 
-		case LEX_XHTML:	{ CLexerXHTML lexer( &styler, 0 ); lexer.Style( posTo ); } break;
-		case LEX_GOTPL:	{ CLexerGoTpl lexer( &styler, 0 ); lexer.Style( posTo ); } break;
-//		case LEX_HTML:	{ CLexerHTML lexer( &styler, 0 ); lexer.Style( posTo ); } break;
-		case LEX_XML:	{ CLexerXML lexer( &styler, 0 ); lexer.Style( posTo ); } break;
-		case LEX_CSS:	{ CLexerCSS lexer( &styler, 0 ); lexer.Style( posTo ); } break;
-		case LEX_MD:	{ CLexerMD lexer( &styler, 0 ); lexer.Style( posTo ); } break;
+		case LEX_XHTML:	{ CLexerXHTML lexer(&styler); lexer.Style( posTo ); } break;
+		case LEX_GOTPL:	{ CLexerGoTpl lexer(&styler); lexer.Style( posTo ); } break;
+//		case LEX_HTML:	{ CLexerHTML lexer(&styler); lexer.Style( posTo ); } break;
+		case LEX_XML:	{ CLexerXML lexer(&styler); lexer.Style( posTo ); } break;
+		case LEX_CSS:	{ CLexerCSS lexer(&styler); lexer.Style( posTo ); } break;
+		case LEX_MD:	{ CLexerMD lexer(&styler); lexer.Style( posTo ); } break;
 
-		case LEX_PASCAL:{ CLexerPascal lexer( &styler, 0 ); lexer.Style( posTo ); } break;
-		case LEX_CONF:	{ 
-			int lang=0;
-			if( sFile.find("httpd.conf")!=string::npos || sFile.find("Apache")!=string::npos )
-				lang=1; // apache
-			else
-			if( sFile.find("nginx")!=string::npos )
-				lang=2; // nginx
-			CLexerConf lexer( &styler, lang ); lexer.Style( posTo );
+		case LEX_PASCAL:{ CLexerPascal lexer(&styler); lexer.Style( posTo ); } break;
+		case LEX_CONF:	{
+			int lang = 0;
+			if (sFile.find("httpd.conf") != string::npos || sFile.find("Apache") != string::npos)
+				lang = 1; // apache
+			else if (sFile.find("nginx") != string::npos)
+				lang = 2; // nginx
+			CLexerConf lexer(&styler, lang);
+			lexer.Style(posTo);
 		} break;
 		case LEX_INI:	{
 			int lang=0;

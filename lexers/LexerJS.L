@@ -144,7 +144,7 @@ static CKeywords kwBeforeValue(
 		if( bValue ) {
 			int n = yyleng;							// the flags after the last '/'
 			while( yytext[n-1] != '/' ) n--;
-			SetStyle( MatchStart(), STYLE_REGEXP, MatchStart()+n, STYLE_REGEXP_FLAGS, MatchEnd() );
+			SetStyle2( MatchStart(), STYLE_REGEXP, MatchStart()+n, STYLE_REGEXP_FLAGS, MatchEnd() );
 			bValue = false;
 		} else {
 			yyless( 1 );

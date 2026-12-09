@@ -182,7 +182,7 @@ BEGIN
     POPUP "&Tools"
     BEGIN
         MENUITEM "Options...",                  ID_OPTIONS_OPTIONS
-        MENUITEM "Syntax Highlight...",         ID_OPTIONS_COLORS
+        MENUITEM "Colors...",                   ID_OPTIONS_COLORS
         MENUITEM "Indicators...",               ID_OPTIONS_INDICATORS
         MENUITEM "Integration...",              ID_OPTIONS_INTEGR
         POPUP "Theme"

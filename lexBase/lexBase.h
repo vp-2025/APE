@@ -141,11 +141,11 @@ protected:
         if( m_pProgress )
             m_pProgress->next(m_pStyler->GetStylingPos());
     }
-    void SetStyle(int nPos1, int nStyleA, int nPos2, int nStyleB, int nPos3) {
+    void SetStyle2(int nPos1, int nStyleA, int nPos2, int nStyleB, int nPos3) {
         SetStyle(nPos1, nPos2, nStyleA);
         SetStyle(nPos2, nPos3, nStyleB);
     }
-    void SetStyle(int nPos1, int nStyleA, int nPos2, int nStyleB, int nPos3, int nStyleC, int nPos4) {
+    void SetStyle3(int nPos1, int nStyleA, int nPos2, int nStyleB, int nPos3, int nStyleC, int nPos4) {
         SetStyle(nPos1, nPos2, nStyleA);
         SetStyle(nPos2, nPos3, nStyleB);
         SetStyle(nPos3, nPos4, nStyleC);
@@ -178,7 +178,6 @@ public:
     }
 };
 
-#ifdef FLEX_SCANNER
 #define YY_USER_ACTION \
         if( yy_act != YY_END_OF_BUFFER ) \
             this->BeforeAction(yytext, yyleng);
@@ -186,8 +185,6 @@ public:
 #define YY_BREAK \
         this->AfterAction(yytext, yyleng); \
         break;
-#endif
-
 
 // ------------------------------------------------------------------------
 // CSciLexer<yyFlexLexer>

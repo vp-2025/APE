@@ -60,7 +60,7 @@ bool isCppKeyword( const char* text, int lang ) {
 	^{SPACE}#{SPACE}[a-z]+	{ //preprocessor
 								char* pText;
 								for( pText=yytext; *pText!='#'; pText++ );
-								SetStyle( MatchStart(), STYLE_TEXT, MatchStart()+(pText-yytext), STYLE_PREP, MatchEnd() );							
+								SetStyle2( MatchStart(), STYLE_TEXT, MatchStart()+(pText-yytext), STYLE_PREP, MatchEnd() );							
 								BEGIN(PREPROCESSOR);
 								pText++;
 								bool bDec, bInc;

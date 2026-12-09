@@ -150,7 +150,7 @@ KW		(true|True|TRUE|false|False|FALSE|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF|
 
 	auto setKey = [&]() {
 		keyCol = MatchStart() - lineStart;
-		SetStyle( MatchStart(), STYLE_KEY, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() );
+		SetStyle2( MatchStart(), STYLE_KEY, MatchEnd()-1, STYLE_SYMBOL, MatchEnd() );
 	};
 %}
 
@@ -240,7 +240,7 @@ KW		(true|True|TRUE|false|False|FALSE|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF|
 <BLOCK>{
 	{WS}*{EOL}				{
 		int nEol = (yyleng>1 && yytext[yyleng-2]=='\r') ? 2 : 1;
-		SetStyle( MatchStart(), STYLE_BLOCK, MatchEnd()-nEol, CSciStyler::styleEOL, MatchEnd() );
+		SetStyle2( MatchStart(), STYLE_BLOCK, MatchEnd()-nEol, CSciStyler::styleEOL, MatchEnd() );
 	}
 	[ ]*[^ \r\n][^\r\n]*	{
 		int ind = 0;

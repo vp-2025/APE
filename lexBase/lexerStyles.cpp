@@ -90,7 +90,7 @@ CLexerStyle styleJS[] = {
 	STYLE( STYLE_DEFAULT, "Default"),
 	STYLE( 0, "Text" ),
 	STYLE_BOLD( 1, "Keyword", clrKeyword ),
-	STYLE2( 9, "Global Object", RGB(0x80,0x00,0x80) ),
+	STYLE_BOLD( 9, "Global Object", RGB(0x80,0x00,0x80) ),
 	STYLE2( 16, "Function", RGB(0x00,0x50,0x90) ),
 	STYLE_ITALIC( 2, "Comment", clrComment ),
 	STYLE_ITALIC( 14, "Doc Comment", RGB(0x30,0x80,0x30) ),
@@ -782,6 +782,7 @@ CLexerStyle* GetLexerStyles( CSciWrapper& sci )
 		case LEX_PROTO: return styleCPP;
 
 		case LEX_JS: return styleJS;
+		case LEX_TS: return styleTS;
 		case LEX_GO: return styleGo;
 		case LEX_JSON: return styleJSON;
 
@@ -799,7 +800,6 @@ CLexerStyle* GetLexerStyles( CSciWrapper& sci )
 		case LEX_VMOPTIONS: return styleVMOptions;
 		case LEX_PYTHON: return stylePython;
 		case LEX_CMD: return styleCMD;
-		case LEX_TS: return styleTS;
 //		case LEX_TXT_NOQUOTE:
 //		case LEX_TXT: return styleTxt;
 		case LEX_TEXT: return styleText;
