@@ -59,9 +59,9 @@ void CEditor::onPopupResultsTab( int i, const CPoint& pt ) {
 	popup.Append( ID_SEARCH_RESULTS_RERUN, tr(L"Refresh"), !params.wsFind.empty() && !params.bReplace ); // replacing again is not a refresh
 	popup.Append( ID_SEARCH_RESULTS_RERUNDLG, tr(L"Rerun..."), !params.wsFind.empty() );
 	popup.AppendSeparator();
-	popup.Append( ID_SEARCH_RESULTS_CLOSETAB, tr(L"Close Tab") );
-	popup.Append( ID_SEARCH_RESULTS_CLOSEALL, tr(L"Close All Tabs") );
-	popup.Append( ID_SEARCH_RESULTS_CLOSEOTHERS, tr(L"Close Other Tabs"), m_results.count()>1 );
+	popup.Append( ID_SEARCH_RESULTS_CLOSETAB, tr(L"Close") );
+	popup.Append( ID_SEARCH_RESULTS_CLOSEOTHERS, tr(L"Close other tabs"), m_results.count()>1 );
+	popup.Append( ID_SEARCH_RESULTS_CLOSEALL, tr(L"Close All") );
 	switch( popup.TrackPopup(TPM_RETURNCMD|TPM_RIGHTBUTTON, pt, m_hWnd) ) {
 	case ID_SEARCH_RESULTS_RERUN:
 		RerunResults( i );

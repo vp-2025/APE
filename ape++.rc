@@ -271,6 +271,9 @@ BEGIN
         MENUITEM "Set Current Directory",       ID_TAB_SETCURDIR
         MENUITEM "Open Containing Folder",      ID_TAB_OPENFOLDER
         MENUITEM SEPARATOR
+        MENUITEM "Copy File Name",              ID_TAB_COPYFILENAME
+        MENUITEM "Copy Full Path",              ID_TAB_COPYFILEPATH
+        MENUITEM SEPARATOR
         MENUITEM "Move to New APE++",           ID_TAB_MOVE2NEWAPE
         MENUITEM "Open in New APE++",           ID_TAB_OPEN2NEWAPE
     END

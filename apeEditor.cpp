@@ -30,6 +30,9 @@ int TOOLBAR_H = 0; // default for 96dpi is 26
 int STATUSBAR_H = 0; // default for 96dpi is 23
 int TAB_H = 26;
 
+constexpr int ID_EDITOR_TABS = 222;
+constexpr int ID_RESULTS_TABS = 223;
+
 int getVectorIndex(const vector<CTabPage> &vTabs, const CTabPage &tab, int shift) {
 	for (size_t i = 0; i < vTabs.size(); ++i)
 		if (&vTabs[i] == &tab)
@@ -106,7 +109,7 @@ void CEditor::onCreate(HWND hWnd, bool bNewInstance) {
 	m_statusbar.SetParts( sizeof(partWidths)/sizeof(partWidths[0]), partWidths );
 
 // Tabs ===============================
-	m_tabs.Create( hWnd, 0,0,0,0, 222 );
+	m_tabs.Create( hWnd, 0,0,0,0, ID_EDITOR_TABS );
 	m_tabs.SetImageList( (HIMAGELIST)m_ilTabs );
 	m_tabs.SetVisible( false );
 
@@ -114,7 +117,7 @@ void CEditor::onCreate(HWND hWnd, bool bNewInstance) {
 	m_pnl.SetVisible( true );
 
 // Find Results =======================
-	m_results.Create( hWnd, m_toolbar.GetFont() ); // the font of the outline and the table
+	m_results.Create( hWnd, m_toolbar.GetFont(), ID_RESULTS_TABS ); // the font of the outline and the table
 	m_results.tabs().SetActive( false ); // the editor has the focus
 	m_results.m_height = LoadIntVal( "main", "ResultsHeight", g_dpi.scale(m_results.m_height) );
 	LoadBool( "main", "ResultsSelectLine", m_results.m_bSelectLine );
@@ -291,6 +294,22 @@ void CEditor::onMove2NewApe( bool bMove )
 			SwitchToTab( iTabNew );
 		}
 	}
+}
+
+bool recalcPath(string& sPath);
+
+static void copyText2Clipboard( HWND hWnd, const wstring& ws ) {
+	if( ws.empty() || !::OpenClipboard(hWnd) )
+		return;
+	::EmptyClipboard();
+	size_t size = (ws.size() + 1) * sizeof(wchar_t);
+	if( HGLOBAL hData = ::GlobalAlloc(GMEM_MOVEABLE, size) ) {
+		memcpy(::GlobalLock(hData), ws.c_str(), size);
+		::GlobalUnlock(hData);
+		if( !::SetClipboardData(CF_UNICODETEXT, hData) )
+			::GlobalFree(hData);
+	}
+	::CloseClipboard();
 }
 
 void CEditor::onCommand( int cmd, int notify, CTabPage* pPage, int iTab )
@@ -574,6 +593,15 @@ void CEditor::onCommand( int cmd, int notify, CTabPage* pPage, int iTab )
 	case ID_TAB_OPENFOLDER:
 		OpenFolder( ExtractFilePath(page.sFile), page.sFile );
 		break;
+	case ID_TAB_COPYFILENAME:
+		copyText2Clipboard( m_hWnd, utf2w(ExtractFileName(page.sFile)) );
+		break;
+	case ID_TAB_COPYFILEPATH: {
+		string sFile = page.sFile;
+		recalcPath( sFile ); // normalize: '/' -> '\', resolve "." and ".."
+		copyText2Clipboard( m_hWnd, utf2w(sFile) );
+		break;
+	}
 
 	case ID_TAB_PIN : m_pin.doPin(page.sFile); break;
 
@@ -1766,7 +1794,7 @@ LRESULT CEditor::WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 		if( wParam==ID_RESULTS_TABS )
 			m_results.DrawItem( (DRAWITEMSTRUCT*)lParam );
 		else
-		if( wParam==m_tabs.m_id ) {
+		if( wParam==ID_EDITOR_TABS ) {
 			unsigned index = ((DRAWITEMSTRUCT*)lParam)->itemID;
 			bool bRO = false;
 			bool bExist = false;
@@ -1799,9 +1827,15 @@ LRESULT CEditor::WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 		else
 			ReorderTabs();
 		break;
-	case WM_TAB_CLICKED: // also a click on the current tab: the focus from Outline / Table back to the editor
-		if( wParam!=ID_RESULTS_TABS )
-			::PostMessage( m_hWnd, WM_FOCUS_EDITOR, 0, 0 );
+	case WM_TAB_CLICKED:
+		if (wParam == ID_EDITOR_TABS) {
+			//::PostMessage(m_hWnd, WM_FOCUS_EDITOR, 0, 0);
+			if( CTabPage* pPage = GetCurPage() )
+				::SetFocus( pPage->sci.hWnd() );
+		} else if (wParam == ID_RESULTS_TABS) {
+			if (HWND h = m_results.hWndCur())
+				::SetFocus(h);
+		}
 		break;
 	case WM_TAB_MOVE2NEWAPE:
 		if( wParam!=ID_RESULTS_TABS )
