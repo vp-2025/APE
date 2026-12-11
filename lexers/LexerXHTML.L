@@ -39,8 +39,27 @@ LOOK		([^;{}/"'<\r\n]|{EOL}|\/[^*;{}<]|\"[^"\r\n]*\"|'[^'\r\n]*'|\{\{([^}\r\n]|\
 %x CSS CSS_ATTRSEL CSS_BLOCK CSS_PROP CSS_VALUE CSS_ATRULE CSS_URL CSS_COMMENT CSS_SL_COMMENT CSS_STRING CSS_CHAR
 	// JS States
 %x JS JS_SLCOMMENT JS_COMMENT JS_STRING JS_CHAR JS_REGEXP
+	// template {{...}} states
+%x TPL TPL_COMMENT TPL_STRING TPL_RAWSTRING TPL_CHAR
 
 %{
+
+/* style ids must match styleHTML in lexerStyles.cpp, the HTML / CSS / JS ones are from stylesXHTML.h */
+#define STYLE_TPL				80	// parent: the background
+#define STYLE_TPL_TEXT			81
+#define STYLE_TPL_DELIM			82	// {{ }} {{- -}}
+#define STYLE_TPL_KW			83
+#define STYLE_TPL_BUILTIN		84
+#define STYLE_TPL_FUNC			85
+#define STYLE_TPL_VAR			86	// $x
+#define STYLE_TPL_FIELD			87	// .Name
+#define STYLE_TPL_STRING		88
+#define STYLE_TPL_RAWSTRING		89
+#define STYLE_TPL_CHAR			90
+#define STYLE_TPL_NUMBER		91
+#define STYLE_TPL_COMMENT		92
+#define STYLE_TPL_SYMBOL		93
+#define STYLE_TPL_UNQ			94
 
 bool isHTMLKeyword( const char* pText );	// lexCSS.cpp
 
@@ -50,7 +69,7 @@ bool isCssValue( const char* text );
 /* m_stateExt (saved in the line state):
 	bits 0-5:	the CSS {} depth
 	bits 6-8:	the CSS state to return to after a comment / string (relative to CSS)
-	bits 9-14:	LexerGoTpl: the state to return to after a {{...}} action */
+	bits 9-14:	the state to return to after a {{...}} action */
 #define CSS_DEPTH			(m_stateExt & 0x3F)
 #define CSS_RET_STATE		(CSS + ((m_stateExt >> 6) & 0x7))
 #define CSS_SAVE_RET(st)	m_stateExt = (m_stateExt & ~0x1C0) | (((st) - CSS) << 6)
@@ -60,14 +79,90 @@ bool isCssValue( const char* text );
 #define CSS_BLOCK_OPEN()	{ SetStyle(STYLE_CSS_SYMBOL); if( CSS_DEPTH < 0x3F ) m_stateExt++; levelIncrease(); BEGIN(CSS_BLOCK); }
 #define CSS_BLOCK_CLOSE()	{ SetStyle(STYLE_CSS_SYMBOL); if( CSS_DEPTH ) { m_stateExt--; levelDecrease(); } BEGIN(CSS_AFTER_ITEM); }
 
+// {{...}}: keep the CSS bits of m_stateExt, the state to return to in bits 9-14
+#define TPL_ENTER()			m_stateExt = (m_stateExt & 0x1FF) | (YY_START << 9)
+#define TPL_RET_STATE		((m_stateExt >> 9) & 0x3F)
+
 extern bool g_isJSRegExp;
 bool isJSKeyword( const char* szKW );
+
+static CKeywords kwTplBlock( "if range with define block", true );
+static CKeywords kwTpl( "else end template break continue nil true false", true );
+static CKeywords kwTplBuiltin("and or not len index slice print printf println html js urlquery call eq ne lt le gt ge", true );
+static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames nextRun stripe every3 abx", true );
 
 %}
 
 %%
 
 	int after_tag = INITIAL; // UNDEF, INITIAL or CSS or SCR_JS
+
+ /* ========================================================================================
+ // template action {{...}}: from every HTML / CSS / JS state
+ // =======================================================================================*/
+
+<INITIAL,UNDEF,COMMENT,INTAG,STRING,STRING2,INTAG_CSS_ATTR,INTAG_CSS_VALUE,CSS,CSS_ATTRSEL,CSS_BLOCK,CSS_PROP,CSS_VALUE,CSS_ATRULE,CSS_URL,CSS_COMMENT,CSS_SL_COMMENT,CSS_STRING,CSS_CHAR,JS,JS_SLCOMMENT,JS_COMMENT,JS_STRING,JS_CHAR,JS_REGEXP>{
+	\{\{			TPL_ENTER(); BEGIN(TPL); SetStyle(STYLE_TPL_DELIM);
+	 /* "{{-" trims the spaces before, "{{-3}}" is a number */
+	\{\{-/[ \t\r\n]	TPL_ENTER(); BEGIN(TPL); SetStyle(STYLE_TPL_DELIM);
+}
+
+<TPL>{
+	\}\}		|
+	-\}\}		SetStyle(STYLE_TPL_DELIM); BEGIN(TPL_RET_STATE);
+
+	\/\*		BEGIN(TPL_COMMENT); SetStyle(); levelIncrease();
+	\"			BEGIN(TPL_STRING); SetStyle();
+	`			BEGIN(TPL_RAWSTRING); SetStyle();
+	'			BEGIN(TPL_CHAR); SetStyle();
+
+	 /* folding: {{if}} ... {{else if}} ... {{else}} ... {{end}} */
+	else{WS}+(if|with)	SetStyle(STYLE_TPL_KW); levelDecrease(); levelIncrease();
+	{WORD}		{
+		if( kwTplBlock.is(yytext) ) {
+			SetStyle(STYLE_TPL_KW); levelIncrease();
+		} else if( !strcmp(yytext,"end") ) {
+			SetStyle(STYLE_TPL_KW); levelDecrease();
+		} else if( !strcmp(yytext,"else") ) {
+			SetStyle(STYLE_TPL_KW); levelDecrease(); levelIncrease();
+		} else if( kwTpl.is(yytext) )
+			SetStyle(STYLE_TPL_KW);
+		else if( kwTplBuiltin.is(yytext) )
+			SetStyle(STYLE_TPL_BUILTIN);
+		else if( kwTplFunc.is(yytext) )
+			SetStyle(STYLE_TPL_FUNC);
+		else
+			SetStyle();
+	}
+
+	\${WWC}*	SetStyle(STYLE_TPL_VAR);
+	\.{WORD}	|
+	\.			SetStyle(STYLE_TPL_FIELD);
+
+	0[xX]{HC}+	|
+	-?{DC}+(\.{DC}+)?([eE][+-]?{DC}+)?	SetStyle(STYLE_TPL_NUMBER);
+
+	:=			|
+	[()|=,]		SetStyle(STYLE_TPL_SYMBOL);
+}
+
+<TPL_COMMENT>{
+	\*\/		SetStyle(); BEGIN(TPL); levelDecrease();
+}
+<TPL_STRING,TPL_CHAR>{
+	\\.			SetStyle();
+	{EOL}		SetStyle(STYLE_TPL_UNQ); BEGIN(TPL);
+}
+<TPL_STRING>{
+	\"			SetStyle(); BEGIN(TPL);
+}
+<TPL_CHAR>{
+	'			SetStyle(); BEGIN(TPL);
+}
+ /* a raw string may span lines */
+<TPL_RAWSTRING>{
+	`			SetStyle(); BEGIN(TPL);
+}
 
  /* ========================================================================================
  // comment
@@ -403,6 +498,12 @@ int CSciLexer<yyFlexLexer>::StateToStyle(int nState) {
 		case JS_STRING:		return STYLE_JS_STRING;
 		case JS_CHAR:		return STYLE_JS_CHAR;
 		case JS_REGEXP:		return STYLE_JS_REGEXP;
+// template
+		case TPL:			return STYLE_TPL_TEXT;
+		case TPL_COMMENT:	return STYLE_TPL_COMMENT;
+		case TPL_STRING:	return STYLE_TPL_STRING;
+		case TPL_RAWSTRING:	return STYLE_TPL_RAWSTRING;
+		case TPL_CHAR:		return STYLE_TPL_CHAR;
 	}
 	return 0;
 }

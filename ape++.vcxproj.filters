@@ -413,9 +413,6 @@
     <ClCompile Include="lexers\LexerTS.cpp">
       <Filter>lexers\cpp</Filter>
     </ClCompile>
-    <ClCompile Include="lexers\LexerGoTpl.cpp">
-      <Filter>lexers\cpp</Filter>
-    </ClCompile>
     <ClCompile Include="lexers\LexerJS.cpp">
       <Filter>lexers\cpp</Filter>
     </ClCompile>
@@ -701,9 +698,6 @@
       <Filter>lexers\L</Filter>
     </CustomBuild>
     <CustomBuild Include="lexers\LexerTS.L">
-      <Filter>lexers\L</Filter>
-    </CustomBuild>
-    <CustomBuild Include="lexers\LexerGoTpl.L">
       <Filter>lexers\L</Filter>
     </CustomBuild>
     <CustomBuild Include="lexers\LexerJS.L">

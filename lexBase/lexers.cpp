@@ -26,12 +26,6 @@ typedef  CSciLexer<xhtml_FlexLexer>	CLexerXHTML;
 
 #undef	yyFlexLexerOnce
 #undef   yyFlexLexer
-#define  yyFlexLexer	gotpl_FlexLexer
-#include "FlexLexer.h"
-typedef  CSciLexer<gotpl_FlexLexer>	CLexerGoTpl;
-
-#undef	yyFlexLexerOnce
-#undef   yyFlexLexer
 #define  yyFlexLexer	xml_FlexLexer
 #include "FlexLexer.h"
 typedef  CSciLexer<xml_FlexLexer>	CLexerXML;
@@ -179,8 +173,7 @@ CLexerInfo g_lexers[]={
 	{LEX_JS,"JavaScript", {"*.js", "*.mjs", "*.cjs"} },
 	{LEX_TS, "TypeScript", {"*.ts", "*.tsx", "*.mts", "*.cts"}},
 	{LEX_SEPARATOR},
-	{LEX_GOTPL, "HTML-Go-Tpl", {"*.tpl", "*.html", "*.htm"}},
-	{LEX_XHTML, "HTML", {"*.html", "*.htm"}},
+	{LEX_XHTML, "HTML", {"*.html", "*.htm", "*.tpl"}},
 	{LEX_XML, "XML",{"*.xml", "*.xsl", "*.xsld", "*.xsldx", "*.xsd", "*.svg", "*.osm", "*.xul", "*.vcproj*", "*.vcxproj*"} }, // xsl=XmlStylesheetLang xsd=XmlSchemaDefinition
 	{LEX_CSS,"CSS", {"*.css"} },
 	{LEX_MD,"Markdown", {"*.md","*.markdown","*.mdown","*.mkd","*.mdx"} },
@@ -296,7 +289,6 @@ void onStyleNeeded( CSciWrapper& sci, const string& sFile, int posTo ) {
 		case LEX_GO:	{ CLexerGo lexer(&styler); lexer.Style( posTo ); } break;
 
 		case LEX_XHTML:	{ CLexerXHTML lexer(&styler); lexer.Style( posTo ); } break;
-		case LEX_GOTPL:	{ CLexerGoTpl lexer(&styler); lexer.Style( posTo ); } break;
 //		case LEX_HTML:	{ CLexerHTML lexer(&styler); lexer.Style( posTo ); } break;
 		case LEX_XML:	{ CLexerXML lexer(&styler); lexer.Style( posTo ); } break;
 		case LEX_CSS:	{ CLexerCSS lexer(&styler); lexer.Style( posTo ); } break;

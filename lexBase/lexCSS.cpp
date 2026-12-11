@@ -115,7 +115,7 @@ bool isCssValue( const char* sz ) {
 	return stValues.find(sz)!=stValues.end();
 }
 
-// HTML entities shown as keywords (LexerXHTML.L, LexerGoTpl.L)
+// HTML entities shown as keywords (LexerXHTML.L)
 bool isHTMLKeyword( const char* pText ) {
 	static CKeywordsIC htmlKW("&nbsp; &amp; &lt; &gt; &quote; &apos; &quot; &curren; &middot;",true);
 	return htmlKW.is(pText);
