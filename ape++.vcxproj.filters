@@ -141,6 +141,9 @@
     <None Include="res\vbs_kw.txt">
       <Filter>Resource Files\txt</Filter>
     </None>
+    <None Include="ape++.rc2">
+      <Filter>Resource Files</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Resource.h">
@@ -263,9 +266,6 @@
     <ClInclude Include="lexBase\myLexers.h">
       <Filter>lexBase</Filter>
     </ClInclude>
-    <ClInclude Include="lexBase\stylesCSS.h">
-      <Filter>lexBase</Filter>
-    </ClInclude>
     <ClInclude Include="lexBase\stylesXHTML.h">
       <Filter>lexBase</Filter>
     </ClInclude>
@@ -290,6 +290,7 @@
     <ClInclude Include="lib\ShellContextMenu.h">
       <Filter>Lib</Filter>
     </ClInclude>
+    <ClInclude Include="apeVersion.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ape++.cpp">

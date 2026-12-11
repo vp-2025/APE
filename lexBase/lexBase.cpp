@@ -4,30 +4,25 @@ using namespace std;
 
 #define SEPARATORS " \r\n\t"
 
-size_t find_one_of( const string& s, const char* sz, size_t pos )
-{
+size_t find_one_of( const string& s, const char* sz, size_t pos ) {
 	while( pos<=s.length() && !strchr(sz,s[pos]) )
 		pos++;
 	return pos>=s.length() ? string::npos : pos;
 }
 
-size_t find_one_not_of( const string& s, const char* sz, size_t pos )
-{
+size_t find_one_not_of( const string& s, const char* sz, size_t pos ) {
 	while( pos<=s.length() && strchr(sz,s[pos]) )
 		pos++;
 	return pos>=s.length() ? string::npos : pos;
 }
 
-void CKeywords::setText( const string& s, bool bIC )
-{
+void CKeywords::setText( const string& s, bool bIC ) {
 	if( s.empty() ) return;
 
 	size_t k1 = 0;
-	while( true )
-	{
+	while( true ) {
 		size_t k2 = find_one_of(s,SEPARATORS,k1);
-		if( k2==string::npos )
-		{
+		if( k2==string::npos ) {
 			st.insert( bIC ? toLowerVal(s.substr(k1)) : s.substr(k1) );
 			break;
 		} else {

@@ -783,10 +783,8 @@ CLexerStyles g_styles[] = {
 
 /////////////////////////////////////////////////////////////////////
 
-CLexerStyle* GetLexerStyles( CSciWrapper& sci )
-{
-	switch( sci.Lexer() )
-	{
+CLexerStyle* GetLexerStyles( CSciWrapper& sci ) {
+	switch( sci.Lexer() ) {
 		case LEX_CPP:
 		case LEX_C:
 		case LEX_CS:
@@ -829,8 +827,7 @@ CLexerStyle* GetLexerStyles( CSciWrapper& sci )
 	return NULL;
 }
 
-CLexerStyle* findStyle( CLexerStyle* pStyles, int id )
-{
+CLexerStyle* findStyle( CLexerStyle* pStyles, int id ) {
 	for( ; pStyles && pStyles->szName; pStyles++ )
 		if( pStyles->id==id )
 			return pStyles;
@@ -915,8 +912,7 @@ void SetupLexerStyles( CSciWrapper& sci, CLexerStyle* pStyles ) {
 	sci.Call( SCI_SETCARETFORE, clr );
 
 	sci.ClearRegisteredImages();
-	if( sci.Lexer()==LEX_JS || sci.Lexer()==LEX_CSS || isHtmlLexer(sci.Lexer()) )
-	{
+	if( sci.Lexer()==LEX_JS || sci.Lexer()==LEX_CSS || isHtmlLexer(sci.Lexer()) ) {
 		sci.RegisterImage( 1, xpmData );
 		sci.RegisterImage( 2, xpmMethod );
 		sci.RegisterImage( 3, xpmEvent );
@@ -943,10 +939,8 @@ CIndicator g_indicators[]={
 	{ NULL }
 };
 
-void SetupIndicators( CSciWrapper& sci )
-{
-	for( int i=0; g_indicators[i].szName; i++ )
-	{
+void SetupIndicators( CSciWrapper& sci ) {
+	for( int i=0; g_indicators[i].szName; i++ ) {
 		sci.Indicator( g_indicators[i].id )
 			.Style( g_indicators[i].style )
 			.Alpha( g_indicators[i].alpha*2.55 )

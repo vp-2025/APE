@@ -7,8 +7,7 @@ using namespace std;
 CMapNSIS g_mapNSIS;
 string g_sApiNSIS;
 
-void initNSIS() 
-{
+void initNSIS() {
 	static bool bInit = false;
 	if( bInit ) return;
 	bInit = true;
@@ -20,14 +19,12 @@ void initNSIS()
 	vector<string> vData;
 	split( sData, vData, '\n' );
 	CItemNSIS* pItem = NULL;
-	for( unsigned i=0; i<vData.size(); i++ )
-	{
+	for( unsigned i=0; i<vData.size(); i++ ) {
 		string& s = vData[i];
 		rtrim(s);
 		if( s[0]==';' || s[0]=='#' || s.empty() ) 
 			continue; // skip comment or empty line
-		if( s[0]!='\t' )
-		{
+		if( s[0]!='\t' ) {
 			string sName, sParams;
 			int k = s.find(' ');
 			if( k==string::npos ) { 
@@ -47,15 +44,13 @@ void initNSIS()
 	}
 
 	g_sApiNSIS.clear();
-	for( CMapNSIS::iterator it=g_mapNSIS.begin(); it!=g_mapNSIS.end(); it++ )
-	{
+	for( CMapNSIS::iterator it=g_mapNSIS.begin(); it!=g_mapNSIS.end(); it++ ) {
 		if( !g_sApiNSIS.empty() ) g_sApiNSIS += ' ';
 		g_sApiNSIS += it->first;
 	}
 }
 
-bool isKeywordNSIS(const char* szKW) 
-{
+bool isKeywordNSIS(const char* szKW) {
 	initNSIS();
 	return g_mapNSIS.find(szKW)!=g_mapNSIS.end();
 }

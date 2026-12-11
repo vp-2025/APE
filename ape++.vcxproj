@@ -715,7 +715,6 @@
     <ClInclude Include="lexBase\lexJS.h" />
     <ClInclude Include="lexBase\lexNSIS.h" />
     <ClInclude Include="lexBase\myLexers.h" />
-    <ClInclude Include="lexBase\stylesCSS.h" />
     <ClInclude Include="lexBase\stylesXHTML.h" />
     <ClInclude Include="lib\AccelMenu.h" />
     <ClInclude Include="lib\BitmapMenu.h" />

@@ -344,8 +344,7 @@ void onStyleNeeded( CSciWrapper& sci, const string& sFile, int posTo ) {
 	if( pCur ) delete pCur;
 }
 
-void CLexerStyle::Init()
-{
+void CLexerStyle::Init() {
 	isSize = iSize!=0;
 	isFont = !sFont.empty();
 	isFore = clrFore!=-1;
@@ -358,8 +357,7 @@ void CLexerStyle::Init()
 	clrBackDef = clrBack;
 }
 
-void CLexerStyle::Load( CRegistry& reg, string key )
-{
+void CLexerStyle::Load( CRegistry& reg, string key ) {
 	key <<'_'<< id << '_';
 	iMask = reg.ReadInt( key+"mask", iMask );
 	if( IsSize() )
@@ -389,16 +387,14 @@ bool CLexerStyle::Write( CRegistry& reg, string key ) const {
 	return true;
 }
 
-void CIndicator::Init()
-{
+void CIndicator::Init() {
 	colorDef = color;
 	alphaDef = alpha;
 	outlineAlphaDef = outlineAlpha;
 	styleDef = style;
 }
 
-void CIndicator::Load( CRegistry& reg )
-{
+void CIndicator::Load( CRegistry& reg ) {
 	string key;
 	key << id << '_';
 	color = reg.ReadInt( key+"color", color );
@@ -426,8 +422,7 @@ bool CIndicator::Write( CRegistry& reg ) const {
 const char* STYLES = "styles";
 const char* INDICATORS = "indicators";
 
-void LoadLexerStyles()
-{
+void LoadLexerStyles() {
 	for( int i=0; g_styles[i].szName; i++ )
 		for( int j=0; g_styles[i].styles[j].szName; j++ )
 			g_styles[i].styles[j].Init();
@@ -452,8 +447,7 @@ void LoadLexerStyles()
 	}
 }
 
-void WriteLexerStyles()
-{
+void WriteLexerStyles() {
 	{
 		CRegistry reg;
 		CRegistry::Delete(g_hKey, string(g_szPath)+STYLES );
@@ -478,12 +472,10 @@ void WriteLexerStyles()
 
 ///////////////////////////////////////////////////////////////////////////////
 
-string doAlternate( const string& sFile, const char* szMask1[], const char* szMask2[] )
-{
+string doAlternate( const string& sFile, const char* szMask1[], const char* szMask2[] ) {
 	bool b=false;
 	for( int i=0; szMask1[i]; i++ )
-		if( isFileMask(szMask1[i], sFile) )
-		{
+		if( isFileMask(szMask1[i], sFile) ) {
 			b=true;
 			break;
 		}
@@ -498,10 +490,8 @@ string doAlternate( const string& sFile, const char* szMask1[], const char* szMa
 	return "";
 }
 
-string doAlternate( const string& sFile )
-{
-	for( CLexerInfo* pLex=g_lexers; pLex->iLexerID; pLex++ )
-	{
+string doAlternate( const string& sFile ) {
+	for( CLexerInfo* pLex=g_lexers; pLex->iLexerID; pLex++ ) {
 		string sFile2 = doAlternate( sFile, pLex->szIncludeMasks, pLex->szSourceMasks );
 		if( !sFile2.empty() )
 			return sFile2;

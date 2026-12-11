@@ -20,8 +20,7 @@ struct CCssKeyword {
 map<string,CCssKeyword> mList;
 set<string> stValues;
 
-void cssInit() 
-{
+void cssInit() {
 	static bool bInit = false;
 	if( bInit ) return;
 	bInit = true;
@@ -37,8 +36,7 @@ void cssInit()
 	CCssKeyword* pKW = NULL;
 	vector<string> vData;
 	split( sData, vData, '\n' );
-	for( size_t i=0; i<vData.size(); i++ ) 
-	{
+	for( size_t i=0; i<vData.size(); i++ ) {
 		string& s = vData[i];
 		rtrim(s);
 		if( s.empty() || s[0]==';' || s[0]=='#' ) 
@@ -76,58 +74,49 @@ void cssInit()
 		}
 	}
 
-	for( map<string,CCssKeyword>::iterator it=mList.begin(); it!=mList.end(); it++ )
-	{
+	for( map<string,CCssKeyword>::iterator it=mList.begin(); it!=mList.end(); it++ ) {
 		if( !sList.empty() ) sList <<' ';
 		sList << it->first << "?2";
 		CCssKeyword& kw = it->second;
-		for( map<string,string>::const_iterator it2=kw.values.begin(); it2!=kw.values.end(); it2++ )
-		{
+		for( map<string,string>::const_iterator it2=kw.values.begin(); it2!=kw.values.end(); it2++ ) {
 			if( !kw.list.empty() ) kw.list <<' ';
 			kw.list << it2->first << "?1";
 		}
 	}
 }
 
-string cssGetKeywordList()
-{
+string cssGetKeywordList() {
 	cssInit();
 	return sList;
 }
 
-string cssGetValueList( const string& sKeyword )
-{
+string cssGetValueList( const string& sKeyword ) {
 	cssInit();
 	return mList[sKeyword].list;
 }
 
-string cssGetKeywordDesc( const string& sKeyword )
-{
+string cssGetKeywordDesc( const string& sKeyword ) {
 	cssInit();
 	return mList[sKeyword].desc;
 }
 
-string cssGetValueDesc( const string& sKeyword, const string& sValue )
-{
+string cssGetValueDesc( const string& sKeyword, const string& sValue ) {
 	cssInit();
 	return mList[sKeyword].values[sValue];
 }
 
-bool isCssKeyword( const char* sz ) 
-{
+bool isCssKeyword( const char* sz ) {
 	cssInit();
 	return mList.find(sz)!=mList.end();
 }
 
-bool isCssValue( const char* sz ) 
-{
+bool isCssValue( const char* sz ) {
 	cssInit();
 	return stValues.find(sz)!=stValues.end();
 }
 
 // HTML entities shown as keywords (LexerXHTML.L, LexerGoTpl.L)
-bool isHTMLKeyword( const char* pText )
-{
+bool isHTMLKeyword( const char* pText ) {
 	static CKeywordsIC htmlKW("&nbsp; &amp; &lt; &gt; &quote; &apos; &quot; &curren; &middot;",true);
 	return htmlKW.is(pText);
 }
@@ -137,8 +126,7 @@ bool isCssAttr(int sty) { return sty==STYLE_CSS_ATTR || sty==STYLE_CSS_ATTR_KW; 
 bool isCssValue(int sty) { return sty==STYLE_CSS_NUMBER || sty==STYLE_CSS_VAL || sty==STYLE_CSS_VAL_KW ||
 	sty==STYLE_CSS_FUNCTION || sty==STYLE_CSS_IMPORTANT || sty==STYLE_CSS_VAR || sty==STYLE_CSS_URL; }
 
-bool isCSSAttr( CSciWrapper& sci, int pos )
-{
+bool isCSSAttr( CSciWrapper& sci, int pos ) {
 	if( pos<0 ) pos=sci.GetCurrentPos();
 	int style = sci.GetStyleAt(pos);
 	int ch = sci.GetCharAt(pos);
@@ -157,8 +145,7 @@ bool isCSSAttr( CSciWrapper& sci, int pos )
 	return false;
 }
 
-bool isCSSValue( CSciWrapper& sci, int pos )
-{
+bool isCSSValue( CSciWrapper& sci, int pos ) {
 	if( pos<0 ) pos=sci.GetCurrentPos();
 	int style = sci.GetStyleAt(pos);
 	int ch = sci.GetCharAt(pos);
@@ -173,8 +160,7 @@ bool isCSSValue( CSciWrapper& sci, int pos )
 	return false;
 }
 
-string cssGetKeyword( CSciWrapper& sci )
-{
+string cssGetKeyword( CSciWrapper& sci ) {
 	int p2 = sci.GetCurrentPos();
 	for( ; p2 && sci.GetCharAt(p2)!=':'; p2-- );
 	int p1 = p2-1;

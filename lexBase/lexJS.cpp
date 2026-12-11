@@ -24,25 +24,21 @@ map<string,string> mObjectList;
 map<string,CParamDesc> mParamDesc;
 vector<CPrefixItem> vPrefixList;
 
-string set2str( const set<string>& st )
-{
+string set2str( const set<string>& st ) {
 	return combine( st, ' ' );
 }
 
-set<string> str2set( const string& str )
-{
+set<string> str2set( const string& str ) {
 	set<string> st;
 	split( str, st, ' ' );
 	return st;
 }
 
-string getPart( string& s, char ch )
-{
+string getPart( string& s, char ch ) {
 	string s2;
 	if( s.empty() ) return s2;
 	size_t k = s.find(ch);
-	if( k!=string::npos )
-	{
+	if( k!=string::npos ) {
 		s2 = s.substr(0,k);
 		s.erase( s.begin(), s.begin()+k+1 );
 	} else {
@@ -52,8 +48,7 @@ string getPart( string& s, char ch )
 	return s2;
 }
 
-bool useInRoot( string& s )
-{
+bool useInRoot( string& s ) {
 	if( s.empty() ) 
 		return false;
 	if( s[0]=='@' ) { // skip starting with @ (body,style,event)
@@ -67,8 +62,7 @@ bool useInRoot( string& s )
 	return true;
 }
 
-void jsInit() 
-{
+void jsInit() {
 	static bool bInit = false;
 	if( bInit ) return;
 	bInit = true;
@@ -88,16 +82,13 @@ void jsInit()
 	set<string> st;
 	CPrefixItem prefix;
 	bool bPrefix = false;
-	for( unsigned i=0; i<vData.size(); i++ )
-	{
+	for( unsigned i=0; i<vData.size(); i++ ) {
 		string& s = vData[i];
 		rtrim(s);
 		if( s.empty() || s[0]==';' || s[0]=='#' ) 
 			continue; // skip comment or empty line
-		if( s[0]!='\t' )
-		{
-			if( !sIdent.empty() )
-			{
+		if( s[0]!='\t' ) {
+			if( !sIdent.empty() ) {
 				if( bPrefix ) {
 					prefix.sList = set2str(st);
 					vPrefixList.push_back( prefix );
@@ -115,8 +106,7 @@ void jsInit()
 			string sParam = getPart(s,'\t');
 			string sDesc = getPart(s,'\t');
 			bPrefix = !sIdent.empty() && sIdent[0]=='.';
-			if( bPrefix )
-			{
+			if( bPrefix ) {
 				prefix.clear();
 				sIdent.erase( sIdent.begin(), sIdent.begin()+1 );
 				split( sIdent, prefix.vPrefix, ';' );
@@ -134,8 +124,7 @@ void jsInit()
 			string sDesc = getPart(s,'\t');
 			st.insert(sMember);
 			sMember = getPart(sMember,'?');
-			if( !sParam.empty() || !sDesc.empty() ) 
-			{
+			if( !sParam.empty() || !sDesc.empty() ) {
 				if( bPrefix )
 					mParamDesc[ prefix.vPrefix[0]+'.'+sMember ] = CParamDesc(sParam,sDesc);
 				else
@@ -143,8 +132,7 @@ void jsInit()
 			}
 		}
 	}
-	if( !sIdent.empty() )
-	{
+	if( !sIdent.empty() ) {
 		if( bPrefix ) {
 			prefix.sList = set2str(st);
 			vPrefixList.push_back( prefix );
@@ -155,24 +143,20 @@ void jsInit()
 }
 
 ///////////////////////////////////////
-bool isPrefix( const string& sPrefix, const string& sObj )
-{
+bool isPrefix( const string& sPrefix, const string& sObj ) {
 	if( sPrefix.empty() || sObj.empty() ) return false;
 	if( sPrefix==sObj ) return true;
-	if( sObj.length()>sPrefix.length() && sObj.find(sPrefix)==0 )
-	{
+	if( sObj.length()>sPrefix.length() && sObj.find(sPrefix)==0 ) {
 		char ch = sObj[sPrefix.length()];
 		return (ch>='A' && ch<='Z') || (ch>='0' && ch<='9') || ch=='_';
 	}
 	return false;
 }
 
-bool findPrefix( const string& sObj, int& idx )
-{
+bool findPrefix( const string& sObj, int& idx ) {
 	for( size_t i=0; i<vPrefixList.size(); i++ )
 		for( size_t j=0; j<vPrefixList[i].vPrefix.size(); j++ )
-			if( isPrefix( vPrefixList[i].vPrefix[j], sObj ) )
-			{
+			if( isPrefix( vPrefixList[i].vPrefix[j], sObj ) ) {
 				idx = i;
 				return true;
 			}
@@ -181,22 +165,19 @@ bool findPrefix( const string& sObj, int& idx )
 ///////////////////////////////////////
 
 
-void jsGetRootList( string& str )
-{
+void jsGetRootList( string& str ) {
 	jsInit();
 	str = sRootList;
 }
 
-void jsGetRootParams( const string& sMember, string& sPrm, string& sDesc )
-{
+void jsGetRootParams( const string& sMember, string& sPrm, string& sDesc ) {
 	jsInit();
 	CParamDesc& pd = mParamDesc[sMember];
 	sPrm = pd.sParam;
 	sDesc = pd.sDesc;
 }
 
-void jsGetObjectList( const string& sObject, string& str )
-{
+void jsGetObjectList( const string& sObject, string& str ) {
 	jsInit();
 	map<string,string>::iterator it = mObjectList.find(sObject);
 	int idx;
@@ -209,8 +190,7 @@ void jsGetObjectList( const string& sObject, string& str )
 		str.clear();
 }
 
-void jsGetObjectParams( const string& sObject1, const string& sMember, string& sPrm, string& sDesc )
-{
+void jsGetObjectParams( const string& sObject1, const string& sMember, string& sPrm, string& sDesc ) {
 	jsInit();
 	string sObject = sObject1;
 	int idx;
@@ -222,8 +202,7 @@ void jsGetObjectParams( const string& sObject1, const string& sMember, string& s
 }
 
 bool g_isJSRegExp = false;
-bool isJSKeyword(const char* szKW) 
-{
+bool isJSKeyword(const char* szKW) {
 	jsInit();
 	g_isJSRegExp = !strcmp(szKW,"match") || !strcmp(szKW,"search") || !strcmp(szKW,"replace") || !strcmp(szKW,"split");
 	return mObjectList.find(szKW)!=mObjectList.end();
@@ -231,8 +210,7 @@ bool isJSKeyword(const char* szKW)
 
 #define JQEURY "$()"
 
-void jsFix4JQuery( string& sObject, bool bDot )
-{
+void jsFix4JQuery( string& sObject, bool bDot ) {
 	if( sObject == JQEURY ) return;
 	int k;
 	if( findPrefix(sObject,k) ) return;
@@ -249,8 +227,7 @@ void jsFix4JQuery( string& sObject, bool bDot )
 	}
 }
 
-bool isJSSkipStyle(CSciWrapper& sci, int pos, bool bStringChar)
-{
+bool isJSSkipStyle(CSciWrapper& sci, int pos, bool bStringChar) {
 	int style = sci.GetStyleAt(pos);
 	if( isHtmlLexer(sci.Lexer())) {
 		if( style<40 || style>=50 )
@@ -265,8 +242,7 @@ bool isJSSkipStyle(CSciWrapper& sci, int pos, bool bStringChar)
 	return false;
 }
 
-bool isJSCode( CSciWrapper& sci )
-{
+bool isJSCode( CSciWrapper& sci ) {
 	if( sci.Lexer()==LEX_JS ) {
 		int style = sci.GetStyleAt(sci.GetCurrentPos());
 		return style!=2 &&	// comment

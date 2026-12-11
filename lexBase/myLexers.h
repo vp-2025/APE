@@ -21,12 +21,8 @@ protected:
 		m_levelInc,		// fold inc++
 		m_levelDec,		// fold dec--
 		m_levelIncreasedFirst;	// -1 = undef, 1 = inc, 0 = dec
-
-	CProgress* m_pProgress;
 public:
-	CMyLexerBase(CSciWrapper& sci) : m_sci(sci)
-	{
-		m_pProgress = NULL;
+	CMyLexerBase(CSciWrapper& sci) : m_sci(sci) {
 		m_pos = m_sci.GetEndStyled();
 		m_line = m_sci.LineFromPosition(m_pos);
 		m_line--;
@@ -49,8 +45,7 @@ public:
 		m_matchLen = 0;
 	}
 
-	void AfterAction()
-	{
+	void AfterAction() {
 		int line1 = m_sci.LineFromPosition(m_pos);
 		assert(m_matchLen>0);
 		m_pos += m_matchLen;
@@ -69,8 +64,7 @@ public:
 				foldFlags |= SC_FOLDLEVELHEADERFLAG;
 			if (m_levelInc && m_levelDec &&
 				m_levelIncreasedFirst == 0 &&
-				levelDiff >= 0)
-			{
+				levelDiff >= 0) {
 				foldFlags |= SC_FOLDLEVELHEADERFLAG | SC_FOLDLEVELFOOTERFLAG;
 				m_level--;
 				levelDiff++;
@@ -83,62 +77,56 @@ public:
 		}
 	}
 
-	void StyleTo(int posTo)
-	{
+	void StyleTo(int posTo) {
+		CProgress* pProgress{};
 		if (posTo - m_pos > 1000000)
-			m_pProgress = new CProgress("Styling", m_pos, posTo);
+			pProgress = new CProgress("Styling", m_pos, posTo);
 
 		while (m_pos<posTo) {
 			m_matchLen = 0;
 			Proceed();
 			AfterAction();
-			if (m_pProgress)
-				m_pProgress->next(m_pos);
+			if (pProgress)
+				pProgress->next(m_pos);
 		}
 		int flagsNext = m_sci.GetFoldLevel(m_line) & ~SC_FOLDLEVELNUMBERMASK;
 		m_sci.SetFoldLevel(m_line, m_level | flagsNext);
 
-		delete m_pProgress;
-		m_pProgress = NULL;
+		if (pProgress)
+			delete pProgress;
 	}
 
-	void levelIncrease()
-	{
+	void levelIncrease() {
 		m_levelInc++;
 		if (m_levelIncreasedFirst == -1)
 			m_levelIncreasedFirst = 1;
 	}
 
-	void levelDecrease()
-	{
+	void levelDecrease() {
 		m_levelDec++;
 		if (m_levelIncreasedFirst == -1)
 			m_levelIncreasedFirst = 0;
 	}
 
-	bool is(char ch)
-	{
+	bool is(char ch) {
 		if( m_sci.GetCharAt(m_pos)==ch )
 			m_matchLen = 1;
 		return m_matchLen>0;
 	}
 
-	bool is(char ch, char chNext)
-	{
+	bool is(char ch, char chNext) {
 		if (m_sci.GetCharAt(m_pos) == ch && m_sci.GetCharAt(m_pos+1) == chNext)
 			m_matchLen = 2;
 		return m_matchLen>0;
 	}
 
-	bool is(const char* sz)
-	{
+	bool is(const char* sz) {
 		if( strchr(sz, m_sci.GetCharAt(m_pos)) )
 			m_matchLen = 1;
 		return m_matchLen>0;
 	}
 
-	bool isLink()
-	{
+	bool isLink() {
 		if ( m_sci.GetTextLength() < m_pos + 8 )
 			return false;
 		string s = m_sci.GetTextRange(m_pos, m_pos + 8);
@@ -164,8 +152,7 @@ public:
 		return m_matchLen > 0;
 	}
 
-	bool isEOL()
-	{
+	bool isEOL() {
 		char ch = m_sci.GetCharAt(m_pos);
 		if( ch=='\r' || ch=='\n' ) {
 			m_matchLen = 1;
@@ -175,8 +162,7 @@ public:
 		return m_matchLen>0;
 	}
 
-	bool isDigit()
-	{
+	bool isDigit() {
 		char ch = m_sci.GetCharAt(m_pos);
 		while( ch>='0' && ch<='9' ) {
 			++m_matchLen;
@@ -185,8 +171,7 @@ public:
 		return m_matchLen>0;
 	}
 
-	void SetStyle(int nStartPos, int nLength, int nStyle)
-	{
+	void SetStyle(int nStartPos, int nLength, int nStyle) {
 		int nEndStyled = m_sci.GetEndStyled();
 		if( nStartPos < nEndStyled )
 			m_sci.StartStyling(nStartPos, defaultStyleMask);
@@ -196,13 +181,11 @@ public:
 		m_sci.SetStyling( nLength, nStyle & defaultStyleMask );
 	}
 
-	void SetStyle(int nStyle)
-	{
+	void SetStyle(int nStyle) {
 		SetStyle(m_pos, m_matchLen, nStyle);
 	}
 
-	void SetStyle()
-	{
+	void SetStyle() {
 		SetStyle(m_pos, m_matchLen, State2Style(m_state) );
 	}
 
@@ -230,8 +213,7 @@ public:
 
 	CMyLexerText(CSciWrapper& sci) : CMyLexerBase(sci), m_bQuote(true) { }
 
-	void Proceed(void)
-	{
+	void Proceed(void) {
 		switch( m_state ) {
 			case INITIAL: {
 				if( is('"') ) {
@@ -270,8 +252,7 @@ public:
 		}
 	}
 
-	int State2Style(int nState)
-	{
+	int State2Style(int nState) {
 		switch(nState) {
 			case STRING: return STYLE_STRING; 
 		}
@@ -291,8 +272,7 @@ class CMyLexerCMake : public CMyLexerBase {
 public:
 	CMyLexerCMake(CSciWrapper& sci) : CMyLexerBase(sci) {}
 
-	void Proceed(void)
-	{
+	void Proceed(void) {
 		switch( m_state ) {
 			case INITIAL: {
 				if( is('#') ) {
@@ -315,8 +295,7 @@ public:
 		}
 	}
 
-	int State2Style(int nState)
-	{
+	int State2Style(int nState) {
 		switch( m_state ) {
 			case SLCOMMENT: return STYLE_COMMENT;
 		}
@@ -344,11 +323,9 @@ class CMyLexerGradle : public CMyLexerBase {
 public:
 	CMyLexerGradle(CSciWrapper& sci) : CMyLexerBase(sci) {}
 
-	void Proceed(void)
-	{
+	void Proceed(void) {
 		switch (m_state) {
-		case INITIAL:
-		{
+		case INITIAL: {
 			if (is('"')) {
 				m_state = STRING;
 				SetStyle();
@@ -378,8 +355,7 @@ public:
 				SetStyle();
 			}
 		} break;
-		case STRING:
-		{
+		case STRING: {
 			if (is('"')) {
 				SetStyle();
 				m_state = INITIAL;
@@ -392,8 +368,7 @@ public:
 				SetStyle();
 			}
 		} break;
-		case CHAR:
-		{
+		case CHAR: {
 			if (is('\'')) {
 				SetStyle();
 				m_state = INITIAL;
@@ -406,8 +381,7 @@ public:
 				SetStyle();
 			}
 		} break;
-		case SLCOMMENT:
-		{
+		case SLCOMMENT: {
 			if ( isEOL() ) {
 				SetStyle();
 				m_state = INITIAL;
@@ -416,8 +390,7 @@ public:
 				SetStyle();
 			}
 		} break;
-		case COMMENT:
-		{
+		case COMMENT: {
 			if ( is( '*', '/' ) ) {
 				SetStyle();
 				m_state = INITIAL;
@@ -429,8 +402,7 @@ public:
 		}
 	}
 
-	int State2Style(int nState)
-	{
+	int State2Style(int nState) {
 		switch (nState) {
 			case SLCOMMENT: return STYLE_COMMENT;
 			case COMMENT: return STYLE_COMMENT;

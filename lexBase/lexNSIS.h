@@ -3,8 +3,7 @@
 #include <string>
 #include <map>
 
-struct CItemNSIS 
-{
+struct CItemNSIS {
 	std::string sParams;
 	std::string sDesc;
 
@@ -12,10 +11,8 @@ struct CItemNSIS
 	CItemNSIS( const std::string& sParams ) { this->sParams = sParams; }
 };
 
-struct cmpStringIC 
-{
-	bool operator() ( const std::string& s1, const std::string& s2 ) const
-	{
+struct cmpStringIC {
+	bool operator() ( const std::string& s1, const std::string& s2 ) const {
 		return strcmpi( s1.c_str(), s2.c_str())<0 ; 
 	}
 };
