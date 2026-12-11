@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "lexers.h"
+#include "lexBase.h"	// CKeywordsIC
 
-#include "stylesCSS.h"
 #include "stylesXHTML.h"
 #include "shared/str.h"
 #include "shared/platform.h"
@@ -123,6 +123,13 @@ bool isCssValue( const char* sz )
 {
 	cssInit();
 	return stValues.find(sz)!=stValues.end();
+}
+
+// HTML entities shown as keywords (LexerXHTML.L, LexerGoTpl.L)
+bool isHTMLKeyword( const char* pText )
+{
+	static CKeywordsIC htmlKW("&nbsp; &amp; &lt; &gt; &quote; &apos; &quot; &curren; &middot;",true);
+	return htmlKW.is(pText);
 }
 
 bool isCssSymb(int sty) { return sty==STYLE_CSS_SYMBOL; }

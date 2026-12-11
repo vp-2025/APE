@@ -3,10 +3,6 @@
 #include "stylesXHTML.h"
 %}
 
- /* Go html/template: HTML (+ CSS, JS) of LexerXHTML.L with the {{...}} actions.
-    an action can start in any HTML / CSS / JS state: the state is kept in m_stateExt (saved in
-    the line state) and "}}" goes back to it. */
-
 %option  c++
 %option  prefix="gotpl_"
 %option  yyclass="CSciLexer<yyFlexLexer>"
@@ -26,12 +22,21 @@ HTMX_ATTR	(data-)?hx-[A-Za-z_0-9:.-]*
 SYMB		[()\[\]{}<>~@#$%^&|_+\-*=\/\\`.,:;!?]
 STYLE		[sS][tT][yY][lL][eE]
 	// without "', esc - []-\/
+ /* CSS (as in LexerCSS.L) */
+NMSTART		([A-Za-z_\x80-\xFF]|\\[^\r\n])
+NMCHAR		([A-Za-z0-9_\x80-\xFF-]|\\[^\r\n])
+IDENT		-?{NMSTART}{NMCHAR}*
+CUSTOM		--{NMCHAR}*
+NUM			({DC}+(\.{DC}+)?|\.{DC}+)([eE][+-]?{DC}+)?
+UNIT		([A-Za-z]+|%)
+ /* the text of a CSS selector up to its '{': no comment start, no '<' (</style>); strings and {{...}} are skipped */
+LOOK		([^;{}/"'<\r\n]|{EOL}|\/[^*;{}<]|\"[^"\r\n]*\"|'[^'\r\n]*'|\{\{([^}\r\n]|\}[^}\r\n])*\}\})
 
 %x COMMENT INTAG STRING STRING2 UNDEF
 	// intag CSS states
 %x INTAG_CSS_ATTR INTAG_CSS_VALUE
-	// CSS states
-%x CSS CSS_SELECTOR CSS_ATTR CSS_VALUE CSS_COMMENT CSS_SL_COMMENT CSS_COMMENTA CSS_SL_COMMENTA CSS_STRING CSS_CHAR
+	// CSS states (as in LexerCSS.L): CSS = selectors; CSS .. CSS_URL can be a return state (3 bits, relative to CSS)
+%x CSS CSS_ATTRSEL CSS_BLOCK CSS_PROP CSS_VALUE CSS_ATRULE CSS_URL CSS_COMMENT CSS_SL_COMMENT CSS_STRING CSS_CHAR
 	// JS States
 %x JS JS_SLCOMMENT JS_COMMENT JS_STRING JS_CHAR JS_REGEXP
 	// template {{...}} states
@@ -56,10 +61,27 @@ STYLE		[sS][tT][yY][lL][eE]
 #define STYLE_TPL_SYMBOL		93
 #define STYLE_TPL_UNQ			94
 
-bool isHTMLKeyword( const char* pText );	// LexerXHTML.L
+bool isHTMLKeyword( const char* pText );	// lexCSS.cpp
 
 bool isCssKeyword( const char* text );
 bool isCssValue( const char* text );
+
+/* m_stateExt (saved in the line state):
+	bits 0-5:	the CSS {} depth
+	bits 6-8:	the CSS state to return to after a comment / string (relative to CSS)
+	bits 9-14:	LexerGoTpl: the state to return to after a {{...}} action */
+#define CSS_DEPTH			(m_stateExt & 0x3F)
+#define CSS_RET_STATE		(CSS + ((m_stateExt >> 6) & 0x7))
+#define CSS_SAVE_RET(st)	m_stateExt = (m_stateExt & ~0x1C0) | (((st) - CSS) << 6)
+#define CSS_RESET()			m_stateExt &= ~0x1FF
+// the state after a rule / declaration / at-rule is finished: the content of a block or the top level
+#define CSS_AFTER_ITEM		(CSS_DEPTH ? CSS_BLOCK : CSS)
+#define CSS_BLOCK_OPEN()	{ SetStyle(STYLE_CSS_SYMBOL); if( CSS_DEPTH < 0x3F ) m_stateExt++; levelIncrease(); BEGIN(CSS_BLOCK); }
+#define CSS_BLOCK_CLOSE()	{ SetStyle(STYLE_CSS_SYMBOL); if( CSS_DEPTH ) { m_stateExt--; levelDecrease(); } BEGIN(CSS_AFTER_ITEM); }
+
+// {{...}}: keep the CSS bits of m_stateExt, the state to return to in bits 9-14
+#define TPL_ENTER()			m_stateExt = (m_stateExt & 0x1FF) | (YY_START << 9)
+#define TPL_RET_STATE		((m_stateExt >> 9) & 0x3F)
 
 extern bool g_isJSRegExp;
 bool isJSKeyword( const char* szKW );
@@ -79,15 +101,15 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
  // template action {{...}}: from every HTML / CSS / JS state
  // =======================================================================================*/
 
-<INITIAL,UNDEF,COMMENT,INTAG,STRING,STRING2,INTAG_CSS_ATTR,INTAG_CSS_VALUE,CSS,CSS_SELECTOR,CSS_ATTR,CSS_VALUE,CSS_COMMENT,CSS_SL_COMMENT,CSS_COMMENTA,CSS_SL_COMMENTA,CSS_STRING,CSS_CHAR,JS,JS_SLCOMMENT,JS_COMMENT,JS_STRING,JS_CHAR,JS_REGEXP>{
-	\{\{			m_stateExt = YY_START; BEGIN(TPL); SetStyle(STYLE_TPL_DELIM);
+<INITIAL,UNDEF,COMMENT,INTAG,STRING,STRING2,INTAG_CSS_ATTR,INTAG_CSS_VALUE,CSS,CSS_ATTRSEL,CSS_BLOCK,CSS_PROP,CSS_VALUE,CSS_ATRULE,CSS_URL,CSS_COMMENT,CSS_SL_COMMENT,CSS_STRING,CSS_CHAR,JS,JS_SLCOMMENT,JS_COMMENT,JS_STRING,JS_CHAR,JS_REGEXP>{
+	\{\{			TPL_ENTER(); BEGIN(TPL); SetStyle(STYLE_TPL_DELIM);
 	 /* "{{-" trims the spaces before, "{{-3}}" is a number */
-	\{\{-/[ \t\r\n]	m_stateExt = YY_START; BEGIN(TPL); SetStyle(STYLE_TPL_DELIM);
+	\{\{-/[ \t\r\n]	TPL_ENTER(); BEGIN(TPL); SetStyle(STYLE_TPL_DELIM);
 }
 
 <TPL>{
 	\}\}		|
-	-\}\}		SetStyle(STYLE_TPL_DELIM); BEGIN(m_stateExt);
+	-\}\}		SetStyle(STYLE_TPL_DELIM); BEGIN(TPL_RET_STATE);
 
 	\/\*		BEGIN(TPL_COMMENT); SetStyle(); levelIncrease();
 	\"			BEGIN(TPL_STRING); SetStyle();
@@ -169,11 +191,13 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
 		if( !strcmpi(pText,"script") )
 			after_tag = JS;
 		else
-		if( !strcmpi(pText,"style") )
+		if( !strcmpi(pText,"style") ) {
 			after_tag = CSS;
+			CSS_RESET();
+		}
 	}
 
-<INITIAL,UNDEF,JS,CSS>\<\/{SPACE}{TAG_NAME} {
+<INITIAL,UNDEF,JS>\<\/{SPACE}{TAG_NAME} {
 		char* pText = yytext;
 		pText += 2;
 		BEGIN(INTAG);
@@ -186,25 +210,24 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
 									SetStyle3( MatchStart(), STYLE_TAG_ATTR, MatchStart()+5, STYLE_SYMBOL, MatchEnd()-1, STYLE_CSS_SYMBOL, MatchEnd() );
 									BEGIN(INTAG_CSS_ATTR);
 								}
-<INTAG_CSS_ATTR>:					SetStyle(STYLE_CSS_SYMBOL); BEGIN(INTAG_CSS_VALUE);
-<INTAG_CSS_VALUE>;					SetStyle(STYLE_CSS_SYMBOL); BEGIN(INTAG_CSS_ATTR);
-<INTAG_CSS_ATTR,INTAG_CSS_VALUE>\"	SetStyle(STYLE_CSS_SYMBOL); BEGIN(INTAG);
 
+ /* style="color: red; margin: -.5em !important; --x: var(--y)" */
+<INTAG_CSS_ATTR,INTAG_CSS_VALUE>\"	SetStyle(STYLE_CSS_SYMBOL); BEGIN(INTAG);
 <INTAG_CSS_ATTR>{
-	[A-Za-z][A-Za-z_0-9-]*	if(isCssKeyword(yytext)) SetStyle(STYLE_CSS_ATTR_KW); else SetStyle();
+	":"					SetStyle(STYLE_CSS_SYMBOL); BEGIN(INTAG_CSS_VALUE);
+	";"					SetStyle(STYLE_CSS_SYMBOL);
+	{CUSTOM}			SetStyle(STYLE_CSS_VAR);
+	{IDENT}				if( isCssKeyword(yytext) ) SetStyle(STYLE_CSS_ATTR_KW); else SetStyle();
 }
 <INTAG_CSS_VALUE>{
-	[A-Za-z][A-Za-z_0-9-]*	if(isCssValue(yytext)) SetStyle(STYLE_CSS_VAL_KW); else SetStyle();
-}
-<INTAG_CSS_VALUE>{
-	{DC}+pt |
-	{DC}+px |
-	{DC}+cm |
-	{DC}+mm |
-	{DC}+em |
-	{DC}+% |
-	{DC}+ |
-	#{HC}+					SetStyle(STYLE_CSS_NUMBER);
+	";"					SetStyle(STYLE_CSS_SYMBOL); BEGIN(INTAG_CSS_ATTR);
+	"!"{WS}*important	SetStyle(STYLE_CSS_IMPORTANT);
+	{CUSTOM}			SetStyle(STYLE_CSS_VAR);
+	[+-]?{NUM}{UNIT}?	SetStyle(STYLE_CSS_NUMBER);
+	"#"{HC}+			SetStyle(STYLE_CSS_NUMBER);
+	{IDENT}\(			SetStyle2( MatchStart(), STYLE_CSS_FUNCTION, MatchEnd()-1, STYLE_CSS_VAL, MatchEnd() );
+	'[^'"{\r\n]*'		SetStyle(STYLE_CSS_CHAR);
+	{IDENT}				if( isCssValue(yytext) ) SetStyle(STYLE_CSS_VAL_KW); else SetStyle();
 }
 
 <INTAG>{
@@ -241,56 +264,132 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
 }
 
  /* ========================================================================================
- // CSS
+ // CSS: the rules of LexerCSS.L (selectors, at-rules, nested rules, functions ...)
  // ========================================================================================*/
 
-<CSS>\{					SetStyle(STYLE_CSS_SYMBOL); BEGIN(CSS_ATTR); levelIncrease();
-<CSS_ATTR,CSS_VALUE>\}	SetStyle(STYLE_CSS_SYMBOL); BEGIN(CSS); levelDecrease();
-<CSS_ATTR>:				SetStyle(STYLE_CSS_SYMBOL); BEGIN(CSS_VALUE);
-<CSS_VALUE>;			SetStyle(STYLE_CSS_SYMBOL); BEGIN(CSS_ATTR);
+ /* </style> ends the CSS everywhere, even inside a comment / string (as the browser does) */
+<CSS,CSS_ATTRSEL,CSS_BLOCK,CSS_PROP,CSS_VALUE,CSS_ATRULE,CSS_URL,CSS_COMMENT,CSS_SL_COMMENT,CSS_STRING,CSS_CHAR>\<\/{SPACE}{STYLE}/[^A-Za-z_0-9-]	{
+		// close the folds of the unclosed comment / blocks
+		if( YY_START == CSS_COMMENT ) levelDecrease();
+		for( int i = CSS_DEPTH; i > 0; i-- ) levelDecrease();
+		CSS_RESET();
+		char* pText = yytext;
+		pText += 2;
+		BEGIN(INTAG);
+		SetStyle2( MatchStart(), STYLE_SYMBOL, MatchStart()+(pText-yytext), STYLE_TAG_NAME, MatchEnd() );
+		levelDecrease();
+		after_tag = INITIAL;
+	}
 
-<CSS_ATTR>{
-	[A-Za-z][A-Za-z_0-9-]*	if(isCssKeyword(yytext)) SetStyle(STYLE_CSS_ATTR_KW); else SetStyle();
+ /* comments: everywhere except strings and url(...) */
+<CSS,CSS_ATTRSEL,CSS_BLOCK,CSS_PROP,CSS_VALUE,CSS_ATRULE>"/*"	CSS_SAVE_RET(YY_START); BEGIN(CSS_COMMENT); SetStyle(); levelIncrease();
+<CSS_COMMENT>{
+	"*/"				SetStyle(); BEGIN(CSS_RET_STATE); levelDecrease();
+	[^*<{\r\n]+			SetStyle();
 }
-<CSS_VALUE>{
-	[A-Za-z][A-Za-z_0-9-]*	if(isCssValue(yytext)) SetStyle(STYLE_CSS_VAL_KW); else SetStyle();
-}
-<CSS_VALUE>{
-	{DC}+pt |
-	{DC}+px |
-	{DC}+cm |
-	{DC}+mm |
-	{DC}+em |
-	{DC}+% |
-	{DC}+ |
-	#{HC}+				SetStyle(STYLE_CSS_NUMBER);
+
+ /* not CSS, but used in SCSS / LESS */
+<CSS,CSS_BLOCK>"//"		CSS_SAVE_RET(YY_START); BEGIN(CSS_SL_COMMENT); SetStyle();
+<CSS_SL_COMMENT>{
+	[^<{\r\n]+			SetStyle();
+	{EOL}				SetStyle(); BEGIN(CSS_RET_STATE);
 }
 
-<CSS>\/\*					BEGIN(CSS_COMMENT);   SetStyle(); levelIncrease();
-<CSS_COMMENT>\*\/			SetStyle();	BEGIN(CSS); levelDecrease();
+ /* strings */
+<CSS,CSS_ATTRSEL,CSS_VALUE,CSS_ATRULE,CSS_URL>\"	CSS_SAVE_RET(YY_START); BEGIN(CSS_STRING); SetStyle();
+<CSS,CSS_ATTRSEL,CSS_VALUE,CSS_ATRULE,CSS_URL>'		CSS_SAVE_RET(YY_START); BEGIN(CSS_CHAR); SetStyle();
+<CSS_STRING>\"			SetStyle(); BEGIN(CSS_RET_STATE);
+<CSS_CHAR>'				SetStyle(); BEGIN(CSS_RET_STATE);
+<CSS_STRING>[^"\\<{\r\n]+	SetStyle();
+<CSS_CHAR>[^'\\<{\r\n]+		SetStyle();
+<CSS_STRING,CSS_CHAR>{
+	\\{EOL}				SetStyle();		// line continuation
+	\\.					SetStyle();		// escaped char
+	{EOL}				SetStyle(STYLE_CSS_UNQ); BEGIN(CSS_RET_STATE);
+}
 
-<CSS>\/\/					BEGIN(CSS_SL_COMMENT); SetStyle();
-<CSS_SL_COMMENT>{EOL}		BEGIN(CSS); SetStyle( STYLE_CSS_COMMENT );
-
-<CSS_ATTR>\/\*				BEGIN(CSS_COMMENTA);   SetStyle(); levelIncrease();
-<CSS_COMMENTA>\*\/			SetStyle();	BEGIN(CSS_ATTR); levelDecrease();
-
-<CSS_ATTR>\/\/				BEGIN(CSS_SL_COMMENTA); SetStyle();
-<CSS_SL_COMMENTA>{EOL}		BEGIN(CSS_ATTR); SetStyle( STYLE_CSS_COMMENT );
-
-<CSS_VALUE>\"				BEGIN(CSS_STRING);	  SetStyle();
-<CSS_STRING>\"				SetStyle(); BEGIN(CSS_VALUE);
-
-<CSS_VALUE>'				BEGIN(CSS_CHAR);	  SetStyle();
-<CSS_CHAR>'					SetStyle(); BEGIN(CSS_VALUE);
-
-<CSS_STRING,CSS_CHAR>{EOL}	SetStyle(STYLE_CSS_UNQ); BEGIN(CSS);
-
+ /* selectors */
 <CSS>{
-	[A-Za-z][A-Za-z_0-9-]*		SetStyle(STYLE_CSS_SELECTOR);
+	"{"					CSS_BLOCK_OPEN();
+	"}"					CSS_BLOCK_CLOSE();
+	";"					SetStyle(STYLE_CSS_SYMBOL); BEGIN(CSS_AFTER_ITEM);
+	"@"{IDENT}			SetStyle(STYLE_CSS_ATRULE); BEGIN(CSS_ATRULE);
+	"."{IDENT}			SetStyle(STYLE_CSS_CLASS);
+	"#"{NMCHAR}+		SetStyle(STYLE_CSS_ID);
+	":"{1,2}{IDENT}		SetStyle(STYLE_CSS_PSEUDO);		// :hover ::before :not( :nth-child(
+	"["					SetStyle(STYLE_CSS_SYMBOL); BEGIN(CSS_ATTRSEL);
+	{IDENT}				SetStyle(STYLE_CSS_SELECTOR);	// element, from / to in @keyframes
+	[*&]				SetStyle(STYLE_CSS_SELECTOR);	// universal, nesting selector
+	{NUM}(%|[nN])?		SetStyle(STYLE_CSS_NUMBER);		// 50% in @keyframes, 2n+1 in :nth-child()
+	[>+~,()|]			SetStyle(STYLE_CSS_SYMBOL);		// combinators
+}
 
-	 /* invalid chars - all second part of the ASCII table */
-	[\x80-\xFF]+		SetStyle(CSciStyler::styleInvalidText);
+<CSS_ATTRSEL>{
+	"]"					SetStyle(STYLE_CSS_SYMBOL); BEGIN(CSS);
+	[~|^$*]?=			SetStyle(STYLE_CSS_SYMBOL);
+	{IDENT}				SetStyle(STYLE_CSS_ATTR);
+}
+
+ /* inside {...} */
+<CSS_BLOCK>{
+	/* a nested rule: a '{' (not "{{") follows before ';' or '}' => it's a selector, not a declaration */
+	[^ \t\r\n;{}@/"'<]{LOOK}*"{"/[^{]	yyless(0); BEGIN(CSS);
+
+	"@"{IDENT}			SetStyle(STYLE_CSS_ATRULE); BEGIN(CSS_ATRULE);
+	{CUSTOM}			SetStyle(STYLE_CSS_VAR); BEGIN(CSS_PROP);
+	{IDENT}				if( isCssKeyword(yytext) ) SetStyle(STYLE_CSS_ATTR_KW); else SetStyle(STYLE_CSS_ATTR); BEGIN(CSS_PROP);
+	":"					SetStyle(STYLE_CSS_SYMBOL); BEGIN(CSS_VALUE);
+	";"					SetStyle(STYLE_CSS_SYMBOL);
+	"{"					CSS_BLOCK_OPEN();
+	"}"					CSS_BLOCK_CLOSE();
+}
+
+<CSS_PROP>{
+	":"					SetStyle(STYLE_CSS_SYMBOL); BEGIN(CSS_VALUE);
+	";"					SetStyle(STYLE_CSS_SYMBOL); BEGIN(CSS_BLOCK);
+	"{"					CSS_BLOCK_OPEN();
+	"}"					CSS_BLOCK_CLOSE();
+}
+
+<CSS_VALUE>{
+	";"					SetStyle(STYLE_CSS_SYMBOL); BEGIN(CSS_AFTER_ITEM);
+	"{"					CSS_BLOCK_OPEN();
+	"}"					CSS_BLOCK_CLOSE();
+	"!"{WS}*important	SetStyle(STYLE_CSS_IMPORTANT);
+	{CUSTOM}			SetStyle(STYLE_CSS_VAR);			// var(--name)
+	[+-]?{NUM}{UNIT}?	SetStyle(STYLE_CSS_NUMBER);			// -5px
+	"#"{HC}+			SetStyle(STYLE_CSS_NUMBER);			// color
+	{IDENT}				if( isCssValue(yytext) ) SetStyle(STYLE_CSS_VAL_KW); else SetStyle();
+}
+
+ /* function: rgb( var( calc( ... */
+<CSS_VALUE,CSS_ATRULE>{
+	[uU][rR][lL]\(		SetStyle2( MatchStart(), STYLE_CSS_FUNCTION, MatchEnd()-1, STYLE_CSS_VAL, MatchEnd() ); BEGIN(CSS_URL);
+	{IDENT}\(			SetStyle2( MatchStart(), STYLE_CSS_FUNCTION, MatchEnd()-1, STYLE_CSS_VAL, MatchEnd() );
+}
+
+<CSS_URL>{
+	")"					SetStyle(STYLE_CSS_VAL); BEGIN(CSS_VALUE);
+	[^)"'<{ \t\r\n]+	SetStyle();
+	{EOL}				SetStyle(STYLE_CSS_UNQ); BEGIN(CSS_VALUE);
+}
+
+ /* @media screen and (min-width: 600px) { ... }  @import url(x) screen;  @font-face { ... } */
+<CSS_ATRULE>{
+	"{"					CSS_BLOCK_OPEN();
+	"}"					CSS_BLOCK_CLOSE();
+	";"					SetStyle(STYLE_CSS_SYMBOL); BEGIN(CSS_AFTER_ITEM);
+	{IDENT}{WS}*":"		{	// media feature: (min-width: 600px)
+		int n = 0;
+		while( n < yyleng && yytext[n]!=' ' && yytext[n]!='\t' && yytext[n]!=':' ) n++;
+		char ch = yytext[n]; yytext[n] = 0;
+		int style = isCssKeyword(yytext) ? STYLE_CSS_ATTR_KW : STYLE_CSS_ATTR;
+		yytext[n] = ch;
+		SetStyle3( MatchStart(), style, MatchStart()+n, STYLE_CSS, MatchEnd()-1, STYLE_CSS_SYMBOL, MatchEnd() );
+	}
+	{IDENT}				if( isCssValue(yytext) ) SetStyle(STYLE_CSS_VAL_KW); else SetStyle(STYLE_CSS_VAL);	// screen and not only ...
+	{NUM}{UNIT}?		SetStyle(STYLE_CSS_NUMBER);
+	[(),:<>=/]			SetStyle(STYLE_CSS_SYMBOL);
 }
 
  /* ========================================================================================
@@ -361,7 +460,7 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
  // ========================================================================================*/
 
  /* the CSS / JS blocks are EOL filled: the line end gets the style of the block */
-<CSS,CSS_SELECTOR,CSS_ATTR,CSS_VALUE,CSS_COMMENT,CSS_COMMENTA,JS,JS_COMMENT>{EOL}	SetStyle();
+<CSS,CSS_ATTRSEL,CSS_BLOCK,CSS_PROP,CSS_VALUE,CSS_ATRULE,CSS_COMMENT,JS,JS_COMMENT>{EOL}	SetStyle();
 
 <*>{
 	{EOL}						SetStyle( CSciStyler::styleEOL );
@@ -381,14 +480,15 @@ int CSciLexer<yyFlexLexer>::StateToStyle(int nState) {
 		case INTAG_CSS_ATTR: return STYLE_CSS_ATTR;
 		case INTAG_CSS_VALUE: return STYLE_CSS_VAL;
 // CSS
-		case CSS:			return STYLE_CSS;
-		case CSS_SELECTOR:	return STYLE_CSS_SELECTOR;
-		case CSS_ATTR:		return STYLE_CSS_ATTR;
+		case CSS:
+		case CSS_ATTRSEL:
+		case CSS_ATRULE:	return STYLE_CSS;
+		case CSS_BLOCK:
+		case CSS_PROP:		return STYLE_CSS_ATTR;
 		case CSS_VALUE:		return STYLE_CSS_VAL;
+		case CSS_URL:		return STYLE_CSS_URL;
 		case CSS_COMMENT:
-		case CSS_SL_COMMENT:
-		case CSS_SL_COMMENTA:
-		case CSS_COMMENTA:	return STYLE_CSS_COMMENT;
+		case CSS_SL_COMMENT:	return STYLE_CSS_COMMENT;
 		case CSS_STRING:	return STYLE_CSS_STRING;
 		case CSS_CHAR:		return STYLE_CSS_CHAR;
 // JS

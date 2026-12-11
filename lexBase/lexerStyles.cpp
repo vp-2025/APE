@@ -286,7 +286,7 @@ CLexerStyle styleHTML[] = {
 	STYLE3( 9, "Undef",-1, 0xA0A0A0 ),
 	STYLE_EOL( 12, "Unquoted Values", -1, clrUnquoted ),
 
-// CSS 50-61
+// CSS 50-69
 	STYLE_PARENT( STYLE_CSS_DEF, "CSS", 0xFFF0F0 ),
 	STYLE_CHILD_ITALIC( STYLE_CSS_DEF, 51, "Comment", clrComment ),
 	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 52, "Symbol", RGB(0,0x80,0) ),
@@ -299,6 +299,14 @@ CLexerStyle styleHTML[] = {
 	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 59, "AttributeKW", RGB(0,0xA0,0) ),
 	STYLE_CHILD2( STYLE_CSS_DEF, 60, "Value", RGB(0,0,0xE0) ),
 	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 61, "ValueKW", RGB(0,0,0xE0) ),
+	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 62, "At-Rule", RGB(0x80,0,0x80) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 63, "Class", RGB(0xB0,0x50,0) ),
+	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 64, "Id", RGB(0xA0,0,0) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 65, "Pseudo", RGB(0xC0,0,0x80) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 66, "Function", clrLabel ),
+	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 67, "Important", RGB(0xFF,0,0) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 68, "Variable", clrVar ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 69, "Url", RGB(0,0x60,0) ),
 
 // JS 40-49
 	STYLE_PARENT( STYLE_JS_DEF, "JS", 0xFFFBF0 ),
@@ -335,7 +343,7 @@ CLexerStyle styleGoTpl[] = {
 	STYLE3( 9, "Undef",-1, 0xA0A0A0 ),
 	STYLE_EOL( 12, "Unquoted Values", -1, clrUnquoted ),
 
-// CSS 50-61
+// CSS 50-69
 	STYLE_PARENT( STYLE_CSS_DEF, "CSS", 0xFFF0F0 ),
 	STYLE_CHILD_ITALIC( STYLE_CSS_DEF, 51, "Comment", clrComment ),
 	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 52, "Symbol", RGB(0,0x80,0) ),
@@ -348,6 +356,14 @@ CLexerStyle styleGoTpl[] = {
 	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 59, "AttributeKW", RGB(0,0xA0,0) ),
 	STYLE_CHILD2( STYLE_CSS_DEF, 60, "Value", RGB(0,0,0xE0) ),
 	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 61, "ValueKW", RGB(0,0,0xE0) ),
+	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 62, "At-Rule", RGB(0x80,0,0x80) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 63, "Class", RGB(0xB0,0x50,0) ),
+	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 64, "Id", RGB(0xA0,0,0) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 65, "Pseudo", RGB(0xC0,0,0x80) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 66, "Function", clrLabel ),
+	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 67, "Important", RGB(0xFF,0,0) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 68, "Variable", clrVar ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 69, "Url", RGB(0,0x60,0) ),
 
 // JS 40-49
 	STYLE_PARENT( STYLE_JS_DEF, "JS", 0xFFFBF0 ),
