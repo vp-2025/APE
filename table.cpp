@@ -7,37 +7,37 @@
 void CTable::Create(HWND hParent, HFONT hFont) {
 	INITCOMMONCONTROLSEX icc = {sizeof(icc), ICC_LISTVIEW_CLASSES};
 	InitCommonControlsEx(&icc);
-	m_hWnd = CreateWindowExW(WS_EX_CLIENTEDGE, WC_LISTVIEWW, L"",
+	m_hList = CreateWindowExW(WS_EX_CLIENTEDGE, WC_LISTVIEWW, L"",
 			WS_CHILD | WS_TABSTOP | LVS_REPORT | LVS_OWNERDATA | LVS_SINGLESEL | LVS_SHOWSELALWAYS,
 			0, 0, 0, 0, hParent, nullptr, g_hInst, nullptr);
 	m_fonts.Create(hFont); // the styles of the editor: bold, italic, bold italic
-	::SendMessage(m_hWnd, WM_SETFONT, (WPARAM)m_fonts.hFont, FALSE);
-	::SendMessage(m_hWnd, CCM_SETUNICODEFORMAT, TRUE, 0); // LVN_GETDISPINFOW
+	::SendMessage(m_hList, WM_SETFONT, (WPARAM)m_fonts.hFont, FALSE);
+	::SendMessage(m_hList, CCM_SETUNICODEFORMAT, TRUE, 0); // LVN_GETDISPINFOW
 	// full row select: a click anywhere in the row selects it; only the cell is drawn selected (onCustomDraw)
-	ListView_SetExtendedListViewStyle(m_hWnd, LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES | LVS_EX_DOUBLEBUFFER | LVS_EX_HEADERDRAGDROP);
-	::SendMessage(m_hWnd, WM_CHANGEUISTATE, MAKEWPARAM(UIS_SET, UISF_HIDEFOCUS), 0); // no focus rectangle of the row
-	SetWindowSubclass(m_hWnd, ListProc, 1, (DWORD_PTR)this);
+	ListView_SetExtendedListViewStyle(m_hList, LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES | LVS_EX_DOUBLEBUFFER | LVS_EX_HEADERDRAGDROP);
+	::SendMessage(m_hList, WM_CHANGEUISTATE, MAKEWPARAM(UIS_SET, UISF_HIDEFOCUS), 0); // no focus rectangle of the row
+	SetWindowSubclass(m_hList, ListProc, 1, (DWORD_PTR)this);
 	applyTheme();
 }
 
 void CTable::Show(bool bShow) const {
-	::ShowWindow(m_hWnd, bShow ? SW_SHOW : SW_HIDE);
+	::ShowWindow(m_hList, bShow ? SW_SHOW : SW_HIDE);
 }
 
 void CTable::Move(int x, int y, int w, int h) const {
-	::MoveWindow(m_hWnd, x, y, max(w, 0), max(h, 0), TRUE);
+	::MoveWindow(m_hList, x, y, max(w, 0), max(h, 0), TRUE);
 }
 
 void CTable::applyTheme() {
 	memset(m_attrs, 0, sizeof(m_attrs)); // the editor colors are converted for dark mode
-	g_theme.applySci(m_hWnd); // scrollbars + no 3D border in dark mode
-	g_theme.applyCtrl(ListView_GetHeader(m_hWnd));
+	g_theme.applySci(m_hList); // scrollbars + no 3D border in dark mode
+	g_theme.applyCtrl(ListView_GetHeader(m_hList));
 	bool bDark = g_theme.isDark();
 	COLORREF clrBack = bDark ? CTheme::clrEditorBack : GetSysColor(COLOR_WINDOW);
-	ListView_SetBkColor(m_hWnd, clrBack);
-	ListView_SetTextBkColor(m_hWnd, clrBack);
-	ListView_SetTextColor(m_hWnd, bDark ? CTheme::clrText : GetSysColor(COLOR_WINDOWTEXT));
-	InvalidateRect(m_hWnd, nullptr, TRUE);
+	ListView_SetBkColor(m_hList, clrBack);
+	ListView_SetTextBkColor(m_hList, clrBack);
+	ListView_SetTextColor(m_hList, bDark ? CTheme::clrText : GetSysColor(COLOR_WINDOWTEXT));
+	InvalidateRect(m_hList, nullptr, TRUE);
 }
 
 /////////////////////////////////////////////////////////////////////
@@ -148,8 +148,8 @@ void CTable::Clear() {
 	m_hSci = nullptr;
 	m_rows = 0;
 	m_cacheLine = -1;
-	ListView_SetItemCountEx(m_hWnd, 0, 0);
-	while( ListView_DeleteColumn(m_hWnd, 0) )
+	ListView_SetItemCountEx(m_hList, 0, 0);
+	while( ListView_DeleteColumn(m_hList, 0) )
 		;
 	m_cols = 0;
 	m_bFilling = false;
@@ -209,9 +209,9 @@ void CTable::Fill(CSciWrapper& sci) {
 	});
 	cols = min(cols, maxCols);
 
-	::SendMessage(m_hWnd, WM_SETREDRAW, FALSE, 0);
+	::SendMessage(m_hList, WM_SETREDRAW, FALSE, 0);
 	if( bNewFile || bNewSep || bNewHeader || cols != m_cols ) { // the columns again; else the widths, set by the user, are kept
-		while( ListView_DeleteColumn(m_hWnd, 0) )
+		while( ListView_DeleteColumn(m_hList, 0) )
 			;
 		// the widths by the first rows (and by the names of the columns)
 		vector<int> widths(cols, g_dpi.scale(40));
@@ -219,7 +219,7 @@ void CTable::Fill(CSciWrapper& sci) {
 		if( m_first )
 			for( int c = 0; c < cols; c++ ) {
 				wstring ws = columnName(c);
-				int w = (int)::SendMessage(m_hWnd, LVM_GETSTRINGWIDTHW, 0, (LPARAM)ws.c_str()) + pad;
+				int w = (int)::SendMessage(m_hList, LVM_GETSTRINGWIDTHW, 0, (LPARAM)ws.c_str()) + pad;
 				widths[c] = max(widths[c], min(w, g_dpi.scale(400)));
 			}
 		for( int row = 0; row < min(rows, 50); row++ ) {
@@ -228,7 +228,7 @@ void CTable::Fill(CSciWrapper& sci) {
 			for( int c = 0; c < (int)rc.size() && c < cols; c++ ) {
 				string s = sLine.substr(rc[c].start, min(rc[c].end - rc[c].start, 100));
 				wstring ws = utf2w(m_bAnsi ? a2utf(s) : s);
-				int w = (int)::SendMessage(m_hWnd, LVM_GETSTRINGWIDTHW, 0, (LPARAM)ws.c_str()) + pad;
+				int w = (int)::SendMessage(m_hList, LVM_GETSTRINGWIDTHW, 0, (LPARAM)ws.c_str()) + pad;
 				widths[c] = max(widths[c], min(w, g_dpi.scale(400)));
 			}
 		}
@@ -237,13 +237,13 @@ void CTable::Fill(CSciWrapper& sci) {
 		col.cx = g_dpi.scale(40);
 		col.pszText = (LPWSTR)L"#";
 		col.iSubItem = 0;
-		::SendMessage(m_hWnd, LVM_INSERTCOLUMNW, 0, (LPARAM)&col); // the line numbers
+		::SendMessage(m_hList, LVM_INSERTCOLUMNW, 0, (LPARAM)&col); // the line numbers
 		for( int c = 0; c < cols; c++ ) {
 			wstring wsHeader = columnName(c);
 			col.cx = widths[c];
 			col.pszText = (LPWSTR)wsHeader.c_str();
 			col.iSubItem = c + 1;
-			::SendMessage(m_hWnd, LVM_INSERTCOLUMNW, c + 1, (LPARAM)&col);
+			::SendMessage(m_hList, LVM_INSERTCOLUMNW, c + 1, (LPARAM)&col);
 		}
 		m_cols = cols;
 		m_selCol = min(m_selCol, cols - 1);
@@ -254,20 +254,20 @@ void CTable::Fill(CSciWrapper& sci) {
 			LVCOLUMNW col{};
 			col.mask = LVCF_TEXT;
 			col.pszText = (LPWSTR)wsHeader.c_str();
-			::SendMessage(m_hWnd, LVM_SETCOLUMNW, c + 1, (LPARAM)&col);
+			::SendMessage(m_hList, LVM_SETCOLUMNW, c + 1, (LPARAM)&col);
 		}
 	m_rows = rows;
-	ListView_SetColumnWidth(m_hWnd, 0, lineNoWidth()); // the digits of the last line
-	ListView_SetItemCountEx(m_hWnd, rows, LVSICF_NOSCROLL | LVSICF_NOINVALIDATEALL);
-	::SendMessage(m_hWnd, WM_SETREDRAW, TRUE, 0);
-	InvalidateRect(m_hWnd, nullptr, TRUE);
+	ListView_SetColumnWidth(m_hList, 0, lineNoWidth()); // the digits of the last line
+	ListView_SetItemCountEx(m_hList, rows, LVSICF_NOSCROLL | LVSICF_NOINVALIDATEALL);
+	::SendMessage(m_hList, WM_SETREDRAW, TRUE, 0);
+	InvalidateRect(m_hList, nullptr, TRUE);
 	m_bFilling = false;
 }
 
 void CTable::invalidateRow(int row) const {
 	RECT r;
-	if( row >= 0 && ListView_GetItemRect(m_hWnd, row, &r, LVIR_BOUNDS) )
-		InvalidateRect(m_hWnd, &r, FALSE);
+	if( row >= 0 && ListView_GetItemRect(m_hList, row, &r, LVIR_BOUNDS) )
+		InvalidateRect(m_hList, &r, FALSE);
 }
 
 void CTable::SelectCell(int line, int offset) {
@@ -277,7 +277,7 @@ void CTable::SelectCell(int line, int offset) {
 	if( item < 0 ) { // the header line: it is not a row
 		int old = selRow();
 		m_bFilling = true;
-		ListView_SetItemState(m_hWnd, -1, 0, LVIS_SELECTED | LVIS_FOCUSED);
+		ListView_SetItemState(m_hList, -1, 0, LVIS_SELECTED | LVIS_FOCUSED);
 		m_bFilling = false;
 		invalidateRow(old);
 		invalidateHeader();
@@ -292,12 +292,12 @@ void CTable::SelectCell(int line, int offset) {
 				col = i;
 		col = min(col, m_cols - 1);
 	}
-	if( selRow() != item || ListView_GetNextItem(m_hWnd, -1, LVNI_SELECTED) != item ) {
+	if( selRow() != item || ListView_GetNextItem(m_hList, -1, LVNI_SELECTED) != item ) {
 		m_bFilling = true;
-		ListView_SetItemState(m_hWnd, -1, 0, LVIS_SELECTED | LVIS_FOCUSED);
-		ListView_SetItemState(m_hWnd, item, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
-		ListView_SetSelectionMark(m_hWnd, item);
-		ListView_EnsureVisible(m_hWnd, item, FALSE);
+		ListView_SetItemState(m_hList, -1, 0, LVIS_SELECTED | LVIS_FOCUSED);
+		ListView_SetItemState(m_hList, item, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
+		ListView_SetSelectionMark(m_hList, item);
+		ListView_EnsureVisible(m_hList, item, FALSE);
 		m_bFilling = false;
 	}
 	SetSelCol(col);
@@ -313,15 +313,15 @@ void CTable::SetSelCol(int col) {
 	}
 	// horizontally into view
 	if( row < 0 )
-		row = ListView_GetTopIndex(m_hWnd);
+		row = ListView_GetTopIndex(m_hList);
 	RECT r, rc;
-	if( m_rows <= 0 || !ListView_GetSubItemRect(m_hWnd, row, col + 1, LVIR_BOUNDS, &r) )
+	if( m_rows <= 0 || !ListView_GetSubItemRect(m_hList, row, col + 1, LVIR_BOUNDS, &r) )
 		return;
-	::GetClientRect(m_hWnd, &rc);
+	::GetClientRect(m_hList, &rc);
 	int dx = 0;
 	vector<int> order = dataOrder();
 	if( !order.empty() && order[0] == col ) // the first cell: the view at its start, with the line numbers
-		dx = -::GetScrollPos(m_hWnd, SB_HORZ);
+		dx = -::GetScrollPos(m_hList, SB_HORZ);
 	else
 	if( r.left < rc.left )
 		dx = r.left - rc.left;
@@ -329,14 +329,14 @@ void CTable::SetSelCol(int col) {
 	if( r.right > rc.right )
 		dx = min(r.right - rc.right, r.left - rc.left); // a cell wider than the view: its left edge
 	if( dx )
-		ListView_Scroll(m_hWnd, dx, 0);
+		ListView_Scroll(m_hList, dx, 0);
 }
 
 vector<int> CTable::dataOrder() const {
 	vector<int> all(m_cols + 1), order; // the list columns by the display order -> the data columns
 	if( m_cols <= 0 )
 		return order;
-	if( !ListView_GetColumnOrderArray(m_hWnd, m_cols + 1, all.data()) )
+	if( !ListView_GetColumnOrderArray(m_hList, m_cols + 1, all.data()) )
 		for( int i = 0; i <= m_cols; i++ )
 			all[i] = i;
 	for( int sub : all )
@@ -372,7 +372,7 @@ LRESULT CTable::onCustomDraw(NMLVCUSTOMDRAW* pCD) {
 	case CDDS_ITEMPREPAINT | CDDS_SUBITEM: {
 		pCD->nmcd.uItemState &= ~(CDIS_SELECTED | CDIS_FOCUS);
 		int row = (int)pCD->nmcd.dwItemSpec;
-		bool bCurRow = (ListView_GetItemState(m_hWnd, row, LVIS_SELECTED) & LVIS_SELECTED) != 0;
+		bool bCurRow = (ListView_GetItemState(m_hList, row, LVIS_SELECTED) & LVIS_SELECTED) != 0;
 		if( pCD->iSubItem == 0 ) {
 			drawLineNo(pCD->nmcd.hdc, row, bCurRow);
 			return CDRF_SKIPDEFAULT;
@@ -411,7 +411,7 @@ const CTable::CAttr& CTable::attr(int style) {
 
 void CTable::drawCell(HDC hDC, int row, int col, COLORREF back, COLORREF foreSel) {
 	RECT r;
-	if( !ListView_GetSubItemRect(m_hWnd, row, col + 1, LVIR_BOUNDS, &r) )
+	if( !ListView_GetSubItemRect(m_hList, row, col + 1, LVIR_BOUNDS, &r) )
 		return;
 	SetBkColor(hDC, back);
 	ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &r, nullptr, 0, nullptr);
@@ -471,15 +471,15 @@ void CTable::drawCell(HDC hDC, int row, int col, COLORREF back, COLORREF foreSel
 
 int CTable::lineNoWidth() const {
 	wstring ws(to_wstring(max(m_rows + m_first, 1)).size() + 1, L'9'); // + a digit of room
-	return (int)::SendMessage(m_hWnd, LVM_GETSTRINGWIDTHW, 0, (LPARAM)ws.c_str()) + g_dpi.scale(14);
+	return (int)::SendMessage(m_hList, LVM_GETSTRINGWIDTHW, 0, (LPARAM)ws.c_str()) + g_dpi.scale(14);
 }
 
 // as the line numbers of the editor: their colors; the current line in bold
 void CTable::drawLineNo(HDC hDC, int row, bool bCurRow) {
 	RECT r, rl;
-	if( !ListView_GetSubItemRect(m_hWnd, row, 0, LVIR_BOUNDS, &r) ) // the bounds of the column 0 are the whole row
+	if( !ListView_GetSubItemRect(m_hList, row, 0, LVIR_BOUNDS, &r) ) // the bounds of the column 0 are the whole row
 		return;
-	if( ListView_GetSubItemRect(m_hWnd, row, 0, LVIR_LABEL, &rl) )
+	if( ListView_GetSubItemRect(m_hList, row, 0, LVIR_LABEL, &rl) )
 		r.right = rl.right;
 	bool bDark = g_theme.isDark();
 	COLORREF fore = bDark ? CTheme::clrTextDisabled : GetSysColor(COLOR_GRAYTEXT);
@@ -617,11 +617,11 @@ LRESULT CALLBACK CTable::ListProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPa
 
 void CTable::PopupPoint(int &x, int &y) const {
 	CRect r(0, 0, 0, 0);
-	int i = ListView_GetNextItem(m_hWnd, -1, LVNI_FOCUSED);
+	int i = ListView_GetNextItem(m_hList, -1, LVNI_FOCUSED);
 	if (i >= 0)
-		ListView_GetItemRect(m_hWnd, i, &r, LVIR_BOUNDS);
+		ListView_GetItemRect(m_hList, i, &r, LVIR_BOUNDS);
 	POINT pt = {r.left, r.bottom};
-	::ClientToScreen(m_hWnd, &pt);
+	::ClientToScreen(m_hList, &pt);
 	x = pt.x;
 	y = pt.y;
 }

@@ -106,6 +106,10 @@ LRESULT CEditor::onNotificationOutline( NMHDR* pNMHdr ) {
 		break;
 	case NM_CUSTOMDRAW: // the comments as in the editor
 		return m_outline.onCustomDraw( (NMTVCUSTOMDRAW*)pNMHdr );
+	case TVN_GETINFOTIPA:
+	case TVN_GETINFOTIPW:
+		m_outline.onGetInfoTip( pNMHdr );
+		break;
 	case NM_CLICK: // Ctrl+click: the line is selected in the editor, the focus stays here;
 		{          // on the selected item there is no TVN_SELCHANGED: select its line again
 			bool bCtrl = (::GetKeyState(VK_CONTROL) & 0x8000) != 0;

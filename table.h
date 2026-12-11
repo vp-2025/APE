@@ -22,7 +22,7 @@ public:
 	enum CSepMode { sepAuto, sepTab, sepSemicolon, sepComma };
 	struct CCell { int start, end; bool bQuoted; }; // bytes from the line start; a quoted one without the quotes
 private:
-	HWND m_hWnd{};
+	HWND m_hList{};
 	HWND m_hSci{};       // the editor, the table is built for
 	bool m_bAnsi{};      // the encoding of the editor: ANSI is not utf-8 in Scintilla
 	char m_sep{'\t'};    // the separator in use
@@ -62,13 +62,13 @@ public:
 	static void Split(const string& s, char sep, vector<CCell>& cells);
 
 	void Create(HWND hParent, HFONT hFont);
-	HWND hWnd() const { return m_hWnd; }
+	HWND hWnd() const { return m_hList; }
 	HWND hSci() const { return m_hSci; }
 	char sep() const { return m_sep; }
-	bool hasFocus() const { return m_hWnd && ::GetFocus() == m_hWnd; }
+	bool hasFocus() const { return m_hList && ::GetFocus() == m_hList; }
 	bool isFilling() const { return m_bFilling; }
 	void Show(bool bShow) const;
-	bool isShown() const { return (GetWindowLong(m_hWnd, GWL_STYLE) & WS_VISIBLE) != 0; }
+	bool isShown() const { return (GetWindowLong(m_hList, GWL_STYLE) & WS_VISIBLE) != 0; }
 	void Move(int x, int y, int w, int h) const;
 	void applyTheme();
 
@@ -77,7 +77,7 @@ public:
 	void onSciClosed(HWND hSci);
 	// the cell of the line and the byte offset in the line (-1: the column is kept), scrolled into view; the editor is not moved
 	void SelectCell(int line, int offset = -1);
-	int selRow() const { return ListView_GetNextItem(m_hWnd, -1, LVNI_FOCUSED); } // the item, not the line
+	int selRow() const { return ListView_GetNextItem(m_hList, -1, LVNI_FOCUSED); } // the item, not the line
 	int selLine() const { int i = selRow(); return i < 0 ? -1 : i + m_first; }
 	int LineOfItem(int item) const { return item < 0 ? -1 : item + m_first; }
 	bool isHeaderLine(HWND hSci) const { return m_headerLine.contains(hSci); }
@@ -90,7 +90,7 @@ public:
 	void PopupPoint(int& x, int& y) const;
 private:
 	LRESULT onHeaderDraw(NMCUSTOMDRAW* pCD) const;   // the header: its own background, the column of the selected cell marked
-	void invalidateHeader() const { InvalidateRect(ListView_GetHeader(m_hWnd), nullptr, FALSE); }
+	void invalidateHeader() const { InvalidateRect(ListView_GetHeader(m_hList), nullptr, FALSE); }
 public:
 
 	// the cell of the editor text: positions in the editor; false if there is no such cell

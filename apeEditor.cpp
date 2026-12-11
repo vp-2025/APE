@@ -2706,7 +2706,8 @@ void CEditor::fillFuncs_int( CTabPage& page, int start, int end )
 void CEditor::FillFuncs( CTabPage& page, int posFrom )
 {
 	CSciWrapper& sci = page.sci;
-	if( !isHtmlLexer(sci.Lexer()) && sci.Lexer()!=LEX_JS )
+	page.vFunc.clear(); // the lexer can be changed: no functions of the old one
+	if( !isHtmlLexer(sci.Lexer()) ) // only the scripts in HTML; JS files: obsolete, it styled the whole file
 		return;
 	if( sci.GetTextLength()>1000*1000 )
 		return;
@@ -2724,9 +2725,7 @@ void CEditor::FillFuncs( CTabPage& page, int posFrom )
 		page.vFunc.clear();
 	sci.ColorizeTo(-1);
 	int len = sci.GetTextLength();
-	if( sci.Lexer()==LEX_JS )
-		fillFuncs_int( page, posFrom, len );
-	else {
+	{
 		int start = -1;
 		bool bJS=false;
 		if( posFrom>0 )
@@ -2771,13 +2770,13 @@ void CEditor::FillFuncCombo(CTabPage& page)
 
 void CEditor::ShowFuncCombo(CTabPage& page)
 {
-	m_cmbFunc.SetVisible( (page.sci.Lexer()==LEX_JS || isHtmlLexer(page.sci.Lexer())) && page.sci.GetTextLength()<1000*1000 );
+	m_cmbFunc.SetVisible( isHtmlLexer(page.sci.Lexer()) && page.sci.GetTextLength()<1000*1000 );
 }
 
 void CEditor::UpdateFuncCombo(CTabPage& page)
 {
 	CSciWrapper& sci = page.sci;
-	if( !isHtmlLexer(sci.Lexer()) && sci.Lexer()!=LEX_JS )
+	if( !isHtmlLexer(sci.Lexer()) )
 		return;
 	int pos = sci.GetCurrentPos();
 	for( unsigned i=0; i<page.vFunc.size(); i++ )
