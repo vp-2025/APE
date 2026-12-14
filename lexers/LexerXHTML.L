@@ -31,14 +31,26 @@ NUM			({DC}+(\.{DC}+)?|\.{DC}+)([eE][+-]?{DC}+)?
 UNIT		([A-Za-z]+|%)
  /* the text of a CSS selector up to its '{': no comment start, no '<' (</style>); strings and {{...}} are skipped */
 LOOK		([^;{}/"'<\r\n]|{EOL}|\/[^*;{}<]|\"[^"\r\n]*\"|'[^'\r\n]*'|\{\{([^}\r\n]|\}[^}\r\n])*\}\})
+ /* JS (as in LexerJS.L) */
+SCRIPT		[sS][cC][rR][iI][pP][tT]
+JS_SWC		[A-Za-z_$\x80-\xFF]
+JS_WWC		[A-Za-z_$0-9\x80-\xFF]
+JS_WORD		{JS_SWC}{JS_WWC}*
+DECS		{DC}(_?{DC})*
+HEXS		{HC}(_?{HC})*
+DEXP		([eE][+-]?{DECS})
+JS_SYMB		[-+*/%&|^~<>=!?:;,.]
+ /* the first char of a regular expression is not * or / (a comment) */
+RECLASS		\[(\\.|[^\]\\\r\n])*\]
+REGEXP		\/([^*\/\\\[\r\n]|\\.|{RECLASS})([^\/\\\[\r\n]|\\.|{RECLASS})*\/[dgimsuyv]*
 
 %x COMMENT INTAG STRING STRING2 UNDEF
 	// intag CSS states
 %x INTAG_CSS_ATTR INTAG_CSS_VALUE
 	// CSS states (as in LexerCSS.L): CSS = selectors; CSS .. CSS_URL can be a return state (3 bits, relative to CSS)
 %x CSS CSS_ATTRSEL CSS_BLOCK CSS_PROP CSS_VALUE CSS_ATRULE CSS_URL CSS_COMMENT CSS_SL_COMMENT CSS_STRING CSS_CHAR
-	// JS States
-%x JS JS_SLCOMMENT JS_COMMENT JS_STRING JS_CHAR JS_REGEXP
+	// JS states (as in LexerJS.L)
+%x JS JS_SLCOMMENT JS_COMMENT JS_DOCCOMMENT JS_STRING JS_CHAR JS_TEMPLATE
 	// template {{...}} states
 %x TPL TPL_COMMENT TPL_STRING TPL_RAWSTRING TPL_CHAR
 
@@ -67,8 +79,9 @@ bool isCssKeyword( const char* text );
 bool isCssValue( const char* text );
 
 /* m_stateExt (saved in the line state):
-	bits 0-5:	the CSS {} depth
-	bits 6-8:	the CSS state to return to after a comment / string (relative to CSS)
+	bits 0-5:	CSS: the {} depth
+	bits 6-8:	CSS: the state to return to after a comment / string (relative to CSS)
+	bits 0-7:	JS: the stack of the open ${ } of the templates (CSS and JS are never open at the same time)
 	bits 9-14:	the state to return to after a {{...}} action */
 #define CSS_DEPTH			(m_stateExt & 0x3F)
 #define CSS_RET_STATE		(CSS + ((m_stateExt >> 6) & 0x7))
@@ -83,8 +96,19 @@ bool isCssValue( const char* text );
 #define TPL_ENTER()			m_stateExt = (m_stateExt & 0x1FF) | (YY_START << 9)
 #define TPL_RET_STATE		((m_stateExt >> 9) & 0x3F)
 
-extern bool g_isJSRegExp;
-bool isJSKeyword( const char* szKW );
+/* JS: lexJS.cpp */
+bool isJSKeyword( const char* szKW );			// the objects of js_api.txt
+bool isJSReserved( const char* sz );			// await break case ...
+bool isJSContextKeyword( const char* sz );	// async as from get of set static: keywords only before a name
+bool isJSGlobal( const char* sz );			// Array Math JSON console document ...
+bool isJSBeforeValue( const char* sz );		// return typeof ...: a regular expression can follow
+
+/* JS: the stack of the open ${ } - the count in bits 0-1, the brace depth inside each level in 3 bits */
+#define SUBST_COUNT			(m_stateExt & 3)
+#define SUBST_SHIFT(i)		(2 + 3*(i))
+#define SUBST_DEPTH(i)		((m_stateExt >> SUBST_SHIFT(i)) & 7)
+#define SUBST_MAX			2
+#define JS_RESET()			m_stateExt &= ~0x1FF
 
 static CKeywords kwTplBlock( "if range with define block", true );
 static CKeywords kwTpl( "else end template break continue nil true false", true );
@@ -97,11 +121,43 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
 
 	int after_tag = INITIAL; // UNDEF, INITIAL or CSS or SCR_JS
 
+%{
+	bool bValue = true;						// JS: a value is expected: a '/' starts a regular expression
+	bool bDot = false;						// JS: after . or ?. : the next word is a property
+
+	auto setDepth = [&]( int i, int depth ) {
+		m_stateExt = (m_stateExt & ~(7 << SUBST_SHIFT(i))) | ((depth & 7) << SUBST_SHIFT(i));
+	};
+
+	/* JS: style a word; bCall: '(' follows, bBeforeName: a name (or * # [ { string) follows */
+	auto styleWord = [&]( const char* word, bool bCall, bool bBeforeName ) {
+		bool bProp = bDot;
+		bDot = false;
+		if( !bProp && isJSReserved(word) ) {
+			SetStyle( STYLE_JS_KW );
+			bValue = isJSBeforeValue(word);
+			return;
+		}
+		bValue = false;
+		if( !bProp && isJSContextKeyword(word) && bBeforeName ) {
+			SetStyle( STYLE_JS_KW );
+			bValue = isJSBeforeValue(word);
+			return;
+		}
+		if( bCall )
+			SetStyle( STYLE_JS_FUNCTION );
+		else if( !bProp && (isJSGlobal(word) || (*word!='#' && isJSKeyword(word))) )
+			SetStyle( STYLE_JS_GLOBAL );
+		else
+			SetStyle( STYLE_JS );
+	};
+%}
+
  /* ========================================================================================
  // template action {{...}}: from every HTML / CSS / JS state
  // =======================================================================================*/
 
-<INITIAL,UNDEF,COMMENT,INTAG,STRING,STRING2,INTAG_CSS_ATTR,INTAG_CSS_VALUE,CSS,CSS_ATTRSEL,CSS_BLOCK,CSS_PROP,CSS_VALUE,CSS_ATRULE,CSS_URL,CSS_COMMENT,CSS_SL_COMMENT,CSS_STRING,CSS_CHAR,JS,JS_SLCOMMENT,JS_COMMENT,JS_STRING,JS_CHAR,JS_REGEXP>{
+<INITIAL,UNDEF,COMMENT,INTAG,STRING,STRING2,INTAG_CSS_ATTR,INTAG_CSS_VALUE,CSS,CSS_ATTRSEL,CSS_BLOCK,CSS_PROP,CSS_VALUE,CSS_ATRULE,CSS_URL,CSS_COMMENT,CSS_SL_COMMENT,CSS_STRING,CSS_CHAR,JS,JS_SLCOMMENT,JS_COMMENT,JS_DOCCOMMENT,JS_STRING,JS_CHAR,JS_TEMPLATE>{
 	\{\{			TPL_ENTER(); BEGIN(TPL); SetStyle(STYLE_TPL_DELIM);
 	 /* "{{-" trims the spaces before, "{{-3}}" is a number */
 	\{\{-/[ \t\r\n]	TPL_ENTER(); BEGIN(TPL); SetStyle(STYLE_TPL_DELIM);
@@ -188,8 +244,10 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
 		SetStyle2( MatchStart(), STYLE_SYMBOL, MatchStart()+(pText-yytext), STYLE_TAG_NAME, MatchEnd() );
 		levelIncrease();
 		after_tag = INITIAL;
-		if( !strcmpi(pText,"script") )
+		if( !strcmpi(pText,"script") ) {
 			after_tag = JS;
+			JS_RESET();
+		}
 		else
 		if( !strcmpi(pText,"style") ) {
 			after_tag = CSS;
@@ -197,7 +255,7 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
 		}
 	}
 
-<INITIAL,UNDEF,JS>\<\/{SPACE}{TAG_NAME} {
+<INITIAL,UNDEF>\<\/{SPACE}{TAG_NAME} {
 		char* pText = yytext;
 		pText += 2;
 		BEGIN(INTAG);
@@ -393,66 +451,160 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
 }
 
  /* ========================================================================================
- // JS
+ // JS: the rules of LexerJS.L (keywords, globals, functions, numbers, regexp, templates ...)
  // ========================================================================================*/
 
+ /* </script> ends the JS everywhere, even inside a comment / string (as the browser does) */
+<JS,JS_SLCOMMENT,JS_COMMENT,JS_DOCCOMMENT,JS_STRING,JS_CHAR,JS_TEMPLATE>\<\/{SPACE}{SCRIPT}/[^A-Za-z_0-9-]	{
+		// close the folds of the unclosed comment and of the open template substitutions
+		if( YY_START == JS_COMMENT || YY_START == JS_DOCCOMMENT ) levelDecrease();
+		for( int i = SUBST_COUNT; i > 0; i-- ) levelDecrease();
+		JS_RESET();
+		char* pText = yytext;
+		pText += 2;
+		BEGIN(INTAG);
+		SetStyle2( MatchStart(), STYLE_SYMBOL, MatchStart()+(pText-yytext), STYLE_TAG_NAME, MatchEnd() );
+		levelDecrease();
+		after_tag = INITIAL;
+	}
+
 <JS>{
-	\/\/\<!\[CDATA\[	BEGIN(JS_SLCOMMENT); SetStyle(); levelIncrease();
-	\/\/\]\]\>			BEGIN(JS_SLCOMMENT); SetStyle(); levelDecrease();
+	"//<![CDATA["			BEGIN(JS_SLCOMMENT); SetStyle(STYLE_JS_COMMENT); levelIncrease();
+	"//]]>"					BEGIN(JS_SLCOMMENT); SetStyle(STYLE_JS_COMMENT); levelDecrease();
+	"//"					BEGIN(JS_SLCOMMENT); SetStyle(STYLE_JS_COMMENT);
+	"/**"/[^/]				BEGIN(JS_DOCCOMMENT); SetStyle(STYLE_JS_DOCCOMMENT); levelIncrease();
+	"/*"					BEGIN(JS_COMMENT); SetStyle(STYLE_JS_COMMENT); levelIncrease();
 
-	\/\/		BEGIN(JS_SLCOMMENT); SetStyle();
-	\/\*		BEGIN(JS_COMMENT); SetStyle(); levelIncrease();
-	\/			if( g_isJSRegExp ) { BEGIN(JS_REGEXP); SetStyle(); } else SetStyle(STYLE_JS_SYMBOL);
-	\"			BEGIN(JS_STRING); SetStyle();
-	'			BEGIN(JS_CHAR); SetStyle();
+	{REGEXP}				{
+		if( bValue ) {
+			int n = yyleng;							// the flags after the last '/'
+			while( yytext[n-1] != '/' ) n--;
+			SetStyle2( MatchStart(), STYLE_JS_REGEXP, MatchStart()+n, STYLE_JS_REGEXP_BOLD, MatchEnd() );
+			bValue = false;
+		} else {
+			yyless( 1 );
+			SetStyle( STYLE_JS_SYMBOL );
+			bValue = true;
+		}
+		bDot = false;
+	}
 
-	{WORD}		if( isJSKeyword(yytext) ) SetStyle( STYLE_JS_KW ); else SetStyle();
-	[0-9]+		SetStyle(STYLE_JS_NUMBER);
+	\'						BEGIN(JS_CHAR); SetStyle(STYLE_JS_CHAR); bDot = false;
+	\"						BEGIN(JS_STRING); SetStyle(STYLE_JS_STRING); bDot = false;
+	`						BEGIN(JS_TEMPLATE); SetStyle(STYLE_JS_TEMPLATE); bDot = false;
 
-	/* folding */
-	[{}]		SetStyle(STYLE_JS_SYMBOL);	if( *yytext=='{' ) levelIncrease(); else levelDecrease();
+	"@"{JS_WORD}(\.{JS_WORD})*	SetStyle(STYLE_JS_DECORATOR); bValue = false;
 
-	/* folding */
-	[\(\)]		SetStyle(STYLE_JS_SYMBOL);	if( *yytext=='(' ) levelIncrease(); else { levelDecrease(); g_isJSRegExp=false; }
+	 /* a function name: name( or name ( - the ( is styled by the rule below */
+	"#"?{JS_WORD}{WS}*"("	{
+		int n = 0;
+		while( n < yyleng && yytext[n]!=' ' && yytext[n]!='\t' && yytext[n]!='(' ) n++;
+		yyless( n );
+		// if( for( function( stay keywords, also async () => ...
+		bool bCall = !isJSReserved(yytext) && (bDot || strcmp(yytext, "async") != 0);
+		styleWord( yytext, bCall, !bCall );	// async ( : a keyword
+	}
+	 /* a word before a name: get size() - the name is styled by the next rule */
+	"#"?{JS_WORD}{WS}+[A-Za-z_$#*\[{"'`\x80-\xFF]	{
+		int n = 0;
+		while( yytext[n]!=' ' && yytext[n]!='\t' ) n++;
+		yyless( n );
+		styleWord( yytext, false, true );
+	}
+	"#"?{JS_WORD}			styleWord( yytext, false, false );
 
-	/* folding */
-	[\[\]]		SetStyle(STYLE_JS_SYMBOL);		if( *yytext=='[' ) levelIncrease(); else levelDecrease();
+	 /* numbers - "n" makes a BigInt */
+	0[xX]{HEXS}n?			|
+	0[oO][0-7](_?[0-7])*n?	|
+	0[bB][01](_?[01])*n?	|
+	{DECS}n					|
+	{DECS}(\.{DECS}?)?{DEXP}?	|
+	\.{DECS}{DEXP}?			SetStyle(STYLE_JS_NUMBER); bValue = false; bDot = false;
 
-	{SYMB}		SetStyle(STYLE_JS_SYMBOL);
+	"{"						{
+		SetStyle(STYLE_JS_SYMBOL);
+		levelIncrease();
+		if( SUBST_COUNT > 0 && SUBST_DEPTH(SUBST_COUNT-1) < 7 )
+			setDepth( SUBST_COUNT-1, SUBST_DEPTH(SUBST_COUNT-1) + 1 );
+		bValue = true; bDot = false;
+	}
+	"}"						{
+		levelDecrease();
+		if( SUBST_COUNT > 0 && SUBST_DEPTH(SUBST_COUNT-1) == 0 ) {	// the end of ${ }: the template goes on
+			m_stateExt--;
+			BEGIN(JS_TEMPLATE);
+			SetStyle(STYLE_JS_SUBST);
+		} else {
+			if( SUBST_COUNT > 0 )
+				setDepth( SUBST_COUNT-1, SUBST_DEPTH(SUBST_COUNT-1) - 1 );
+			SetStyle(STYLE_JS_SYMBOL);
+		}
+		bValue = false; bDot = false;
+	}
+	[(\[]					SetStyle(STYLE_JS_SYMBOL); levelIncrease(); bValue = true; bDot = false;
+	[)\]]					SetStyle(STYLE_JS_SYMBOL); levelDecrease(); bValue = false; bDot = false;
+
+	"?."					SetStyle(STYLE_JS_SYMBOL); bDot = true;	/* optional chaining: a?.b */
+	"..."					SetStyle(STYLE_JS_SYMBOL); bValue = true; bDot = false;	/* spread */
+	"."						SetStyle(STYLE_JS_SYMBOL); bDot = true;
+	"++"|"--"				SetStyle(STYLE_JS_SYMBOL);			/* i++ / x - doesn't change, what is expected */
+	{JS_SYMB}				SetStyle(STYLE_JS_SYMBOL); bValue = true; bDot = false;
+
+	{WS}+					SetStyle();
 }
 
+ /* the runs stop at '{' ({{...}}) and '<' (</script>) */
 <JS_SLCOMMENT>{
-	{EOL}	BEGIN(JS); SetStyle( STYLE_JS_COMMENT );
+	[^{<\r\n]+				SetStyle();
+	{EOL}					BEGIN(JS); SetStyle(STYLE_JS_COMMENT);
 }
+
 <JS_COMMENT>{
-	\*\/	SetStyle(); BEGIN(JS); levelDecrease();
+	"*/"					SetStyle(); BEGIN(JS); levelDecrease();
+	[^*{<\r\n]+				|
+	"*"						SetStyle();
 }
-<JS_STRING,JS_CHAR>{
-	/*escaped symbols*/
-	\\[abfnrtv'"\/\\?] |
-	\\u	|				// for JS unicode : \u04AF
-	\\{OC}{OC}?{OC}? |
-	\\[xX]{HC}{HC}		SetStyle();
 
-	/*invalid escaped symbol*/
-	\\.					SetStyle(CSciStyler::styleInvalidText);
+<JS_DOCCOMMENT>{
+	"*/"					SetStyle(); BEGIN(JS); levelDecrease();
+	"@"[A-Za-z]+			SetStyle(STYLE_JS_DOCTAG);			/* @param @returns ... */
+	\{[^{}\r\n]*\}			SetStyle(STYLE_JS_DOCTAG);			/* {type} */
+	[^*@{<\r\n]+			SetStyle();
+}
 
-	{EOL}	SetStyle(STYLE_JS_UNQ); BEGIN(JS);
-}
-<JS_STRING>{
-	\\{EOL}	SetStyle(); BEGIN(JS);
-	\"		SetStyle(); BEGIN(JS);
-}
 <JS_CHAR>{
-	'		SetStyle(); BEGIN(JS);
+	\'						SetStyle(); BEGIN(JS); bValue = false;
+	[^'\\{<\r\n]+			SetStyle();
 }
-<JS_REGEXP>{
-	\\\\	SetStyle();  // "\\" escaped backslash
-	\\\/	SetStyle();
-	\[(\\.|[^\]\\\r\n])*\]	SetStyle(); // char class [^/] : '/' inside [] does not end regexp
-	\/[dgimsuyv]+	SetStyle2( MatchStart(), STYLE_JS_REGEXP, MatchStart()+1, STYLE_JS_REGEXP_BOLD, MatchEnd() ); BEGIN(JS);
-	\/		SetStyle(); BEGIN(JS);
-	{EOL}	SetStyle(STYLE_JS_UNQ); BEGIN(JS);
+
+<JS_STRING>{
+	\"						SetStyle(); BEGIN(JS); bValue = false;
+	[^"\\{<\r\n]+			SetStyle();
+}
+
+<JS_STRING,JS_CHAR>{
+	\\{EOL}					SetStyle();				/* the string goes on at the next line */
+	\\.						SetStyle();
+	 /* the string is not closed at the end of the line */
+	{EOL}					SetStyle(STYLE_JS_UNQ); BEGIN(JS); bValue = false;
+}
+
+<JS_TEMPLATE>{
+	`						SetStyle(); BEGIN(JS); bValue = false;
+	"${"					{
+		if( SUBST_COUNT < SUBST_MAX ) {
+			setDepth( SUBST_COUNT, 0 );
+			m_stateExt++;
+			BEGIN(JS);
+			SetStyle(STYLE_JS_SUBST);
+			levelIncrease();
+			bValue = true;
+		} else
+			SetStyle();				// too deep: stays text of the template
+	}
+	\\(.|{EOL})				SetStyle();
+	[^`$\\{<\r\n]+			|
+	"$"						SetStyle();
 }
 
  /* ========================================================================================
@@ -460,7 +612,7 @@ static CKeywords kwTplFunc( "tr dueCal frameKey hasDay weekDays isOK dayNames ne
  // ========================================================================================*/
 
  /* the CSS / JS blocks are EOL filled: the line end gets the style of the block */
-<CSS,CSS_ATTRSEL,CSS_BLOCK,CSS_PROP,CSS_VALUE,CSS_ATRULE,CSS_COMMENT,JS,JS_COMMENT>{EOL}	SetStyle();
+<CSS,CSS_ATTRSEL,CSS_BLOCK,CSS_PROP,CSS_VALUE,CSS_ATRULE,CSS_COMMENT,JS,JS_COMMENT,JS_DOCCOMMENT,JS_TEMPLATE>{EOL}	SetStyle();
 
 <*>{
 	{EOL}						SetStyle( CSciStyler::styleEOL );
@@ -495,9 +647,10 @@ int CSciLexer<yyFlexLexer>::StateToStyle(int nState) {
 		case JS:			return STYLE_JS;
 		case JS_SLCOMMENT:
 		case JS_COMMENT:	return STYLE_JS_COMMENT;
+		case JS_DOCCOMMENT:	return STYLE_JS_DOCCOMMENT;
 		case JS_STRING:		return STYLE_JS_STRING;
 		case JS_CHAR:		return STYLE_JS_CHAR;
-		case JS_REGEXP:		return STYLE_JS_REGEXP;
+		case JS_TEMPLATE:	return STYLE_JS_TEMPLATE;
 // template
 		case TPL:			return STYLE_TPL_TEXT;
 		case TPL_COMMENT:	return STYLE_TPL_COMMENT;

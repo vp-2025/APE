@@ -2,6 +2,8 @@
 #include "lexJS.h"
 #include "shared/platform.h"
 #include "lexers.h"
+#include "lexBase.h"	// CKeywords
+#include "stylesXHTML.h"
 #include "shared/str.h"
 #include <map>
 #include <set>
@@ -201,11 +203,50 @@ void jsGetObjectParams( const string& sObject1, const string& sMember, string& s
 	sDesc = pd.sDesc;
 }
 
-bool g_isJSRegExp = false;
 bool isJSKeyword(const char* szKW) {
 	jsInit();
-	g_isJSRegExp = !strcmp(szKW,"match") || !strcmp(szKW,"search") || !strcmp(szKW,"replace") || !strcmp(szKW,"split");
 	return mObjectList.find(szKW)!=mObjectList.end();
+}
+
+/* the keyword lists of LexerJS.L and LexerXHTML.L */
+
+bool isJSReserved( const char* sz ) {
+	static CKeywords kw(
+		"await break case catch class const continue debugger default delete do else "
+		"export extends false finally for function if import in instanceof let new null "
+		"return super switch this throw true try typeof var void while with yield "
+		"enum", true );
+	return kw.is(sz);
+}
+
+/* keywords only before a name, * # [ { or a string: get size(), static #x, for( k of arr ), from "x"
+   - else names: { get: 1 }, obj.get(), let of = 1 */
+bool isJSContextKeyword( const char* sz ) {
+	static CKeywords kw( "async as from get of set static", true );
+	return kw.is(sz);
+}
+
+bool isJSGlobal( const char* sz ) {
+	static CKeywords kw(
+		"Array ArrayBuffer AggregateError Atomics BigInt BigInt64Array BigUint64Array Boolean "
+		"DataView Date Error EvalError FinalizationRegistry Float32Array Float64Array Function "
+		"Generator Infinity Int8Array Int16Array Int32Array Intl Iterator JSON Map Math NaN "
+		"Number Object Promise Proxy RangeError ReferenceError Reflect RegExp Set "
+		"SharedArrayBuffer String Symbol SyntaxError TypeError URIError Uint8Array "
+		"Uint8ClampedArray Uint16Array Uint32Array WeakMap WeakRef WeakSet "
+		"undefined arguments globalThis console document window navigator location history "
+		"localStorage sessionStorage process module exports require __dirname __filename "
+		"decodeURI decodeURIComponent encodeURI encodeURIComponent eval isFinite isNaN "
+		"parseFloat parseInt setTimeout setInterval clearTimeout clearInterval "
+		"queueMicrotask structuredClone fetch alert confirm prompt", true );
+	return kw.is(sz);
+}
+
+/* the regular expression is allowed after these keywords - else after a word it divides */
+bool isJSBeforeValue( const char* sz ) {
+	static CKeywords kw(
+		"return typeof instanceof in of new delete void throw case do else yield await", true );
+	return kw.is(sz);
 }
 
 #define JQEURY "$()"
@@ -230,10 +271,10 @@ void jsFix4JQuery( string& sObject, bool bDot ) {
 bool isJSSkipStyle(CSciWrapper& sci, int pos, bool bStringChar) {
 	int style = sci.GetStyleAt(pos);
 	if( isHtmlLexer(sci.Lexer())) {
-		if( style<40 || style>=50 )
+		if( !isHtmlJSStyle(style) )
 			return true;
 		if( bStringChar )
-			if( style==44 || style==45 )
+			if( style==STYLE_JS_STRING || style==STYLE_JS_CHAR || style==STYLE_JS_REGEXP || style==STYLE_JS_REGEXP_BOLD || style==STYLE_JS_TEMPLATE )
 				return true;
 	}
 	if( bStringChar && sci.Lexer()==LEX_JS )
@@ -254,10 +295,11 @@ bool isJSCode( CSciWrapper& sci ) {
 	}
 	if( isHtmlLexer(sci.Lexer())) {
 		int style = sci.GetStyleAt(sci.GetCurrentPos());
-		return style>=40 && style<50 && 
-				style!=42 &&	// comment
-				style!=44 &&	// string
-				style!=45;		// char
+		return isHtmlJSStyle(style) &&
+			style!=STYLE_JS_COMMENT && style!=STYLE_JS_DOCCOMMENT && style!=STYLE_JS_DOCTAG &&
+			style!=STYLE_JS_STRING && style!=STYLE_JS_CHAR &&
+			style!=STYLE_JS_REGEXP && style!=STYLE_JS_REGEXP_BOLD &&
+			style!=STYLE_JS_TEMPLATE;
 	}
 	return false;
 }

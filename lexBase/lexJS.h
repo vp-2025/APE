@@ -8,8 +8,11 @@ void jsGetRootParams( const string& sMember, string& sPrm, string& sDesc );
 void jsGetObjectList( const string& sObject, string& str );
 void jsGetObjectParams( const string& sObject, const string& sMember, string& sPrm, string& sDesc );
 
-extern bool g_isJSRegExp;
-bool isJSKeyword( const char* szKW );
+bool isJSKeyword( const char* szKW );			// the objects of js_api.txt
+bool isJSReserved( const char* sz );
+bool isJSContextKeyword( const char* sz );
+bool isJSGlobal( const char* sz );
+bool isJSBeforeValue( const char* sz );
 
 void jsFix4JQuery( string& sObject, bool bDot );
 bool isJSSkipStyle(CSciWrapper& sci, int pos, bool bStringChar=true);

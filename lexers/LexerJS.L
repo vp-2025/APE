@@ -65,32 +65,10 @@ REGEXP	\/([^*\/\\\[\r\n]|\\.|{RECLASS})([^\/\\\[\r\n]|\\.|{RECLASS})*\/[dgimsuyv
 
 bool isJSKeyword( const char* szKW );	// the objects of js_api.txt
 
-static CKeywords kwJS(
-	"await break case catch class const continue debugger default delete do else "
-	"export extends false finally for function if import in instanceof let new null "
-	"return super switch this throw true try typeof var void while with yield "
-	"enum", true );
-
-/* keywords only before a name, * # [ { or a string: get size(), static #x, for( k of arr ), from "x"
-   - else names: { get: 1 }, obj.get(), let of = 1 */
-static CKeywords kwContext( "async as from get of set static", true );
-
-static CKeywords kwGlobal(
-	"Array ArrayBuffer AggregateError Atomics BigInt BigInt64Array BigUint64Array Boolean "
-	"DataView Date Error EvalError FinalizationRegistry Float32Array Float64Array Function "
-	"Generator Infinity Int8Array Int16Array Int32Array Intl Iterator JSON Map Math NaN "
-	"Number Object Promise Proxy RangeError ReferenceError Reflect RegExp Set "
-	"SharedArrayBuffer String Symbol SyntaxError TypeError URIError Uint8Array "
-	"Uint8ClampedArray Uint16Array Uint32Array WeakMap WeakRef WeakSet "
-	"undefined arguments globalThis console document window navigator location history "
-	"localStorage sessionStorage process module exports require __dirname __filename "
-	"decodeURI decodeURIComponent encodeURI encodeURIComponent eval isFinite isNaN "
-	"parseFloat parseInt setTimeout setInterval clearTimeout clearInterval "
-	"queueMicrotask structuredClone fetch alert confirm prompt", true );
-
-/* the regular expression is allowed after these keywords - else after a word it divides */
-static CKeywords kwBeforeValue(
-	"return typeof instanceof in of new delete void throw case do else yield await", true );
+bool isJSReserved( const char* sz );			// await break case ...
+bool isJSContextKeyword( const char* sz );	// async as from get of set static: keywords only before a name
+bool isJSGlobal( const char* sz );			// Array Math JSON console document ...
+bool isJSBeforeValue( const char* sz );		// return typeof ...: a regular expression can follow
 
 /* m_stateExt: the stack of the open ${ } */
 #define SUBST_COUNT			(m_stateExt & 3)
@@ -113,20 +91,20 @@ static CKeywords kwBeforeValue(
 	auto styleWord = [&]( const char* word, bool bCall, bool bBeforeName ) {
 		bool bProp = bDot;
 		bDot = false;
-		if( !bProp && kwJS.is(word) ) {
+		if( !bProp && isJSReserved(word) ) {
 			SetStyle( STYLE_KEYWORD );
-			bValue = kwBeforeValue.is(word);
+			bValue = isJSBeforeValue(word);
 			return;
 		}
 		bValue = false;
-		if( !bProp && kwContext.is(word) && bBeforeName ) {
+		if( !bProp && isJSContextKeyword(word) && bBeforeName ) {
 			SetStyle( STYLE_KEYWORD );
-			bValue = kwBeforeValue.is(word);
+			bValue = isJSBeforeValue(word);
 			return;
 		}
 		if( bCall )
 			SetStyle( STYLE_FUNCTION );
-		else if( !bProp && (kwGlobal.is(word) || (*word!='#' && isJSKeyword(word))) )
+		else if( !bProp && (isJSGlobal(word) || (*word!='#' && isJSKeyword(word))) )
 			SetStyle( STYLE_GLOBAL );
 		else
 			SetStyle( STYLE_TEXT );
@@ -166,7 +144,7 @@ static CKeywords kwBeforeValue(
 		while( n < yyleng && yytext[n]!=' ' && yytext[n]!='\t' && yytext[n]!='(' ) n++;
 		yyless( n );
 		// if( for( function( stay keywords, also async () => ...
-		bool bCall = !kwJS.is(yytext) && (bDot || strcmp(yytext, "async") != 0);
+		bool bCall = !isJSReserved(yytext) && (bDot || strcmp(yytext, "async") != 0);
 		styleWord( yytext, bCall, !bCall );	// async ( : a keyword
 	}
 	 /* a word before a name: get size() - the name is styled by the next rule */

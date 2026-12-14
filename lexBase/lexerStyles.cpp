@@ -266,12 +266,8 @@ CLexerStyle styleFlex[] = {
 	{0}
 };
 
-#define STYLE_JS_DEF		40
-#define STYLE_CSS_DEF		50
-#define STYLE_PHP_DEF		70
-
-/* HTML (+ CSS, JS) + the Go html/template {{...}} actions.
-   style ids must match LexerXHTML.L / stylesXHTML.h */
+#define STYLE_CSS_DEF		40
+#define STYLE_JS_DEF		60
 #define STYLE_TPL_DEF		80
 
 CLexerStyle styleHTML[] = {
@@ -290,39 +286,46 @@ CLexerStyle styleHTML[] = {
 	STYLE3( 9, "Undef",-1, 0xA0A0A0 ),
 	STYLE_EOL( 12, "Unquoted Values", -1, clrUnquoted ),
 
-// CSS 50-69
+// CSS
 	STYLE_PARENT( STYLE_CSS_DEF, "CSS", 0xFFF0F0 ),
-	STYLE_CHILD_ITALIC( STYLE_CSS_DEF, 51, "Comment", clrComment ),
-	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 52, "Symbol", RGB(0,0x80,0) ),
-	STYLE_CHILD2( STYLE_CSS_DEF, 53, "Number", clrNumber ),
-	STYLE_CHILD2( STYLE_CSS_DEF, 54, "String", clrString ),
-	STYLE_CHILD2( STYLE_CSS_DEF, 55, "Char", clrChar ),
-	STYLE_CHILD_EOL( STYLE_CSS_DEF, 56, "Unquoted Values", -1, clrUnquoted ),
-	STYLE_CHILD2( STYLE_CSS_DEF, 57, "Selector", RGB(0xE0,0,0) ),
-	STYLE_CHILD2( STYLE_CSS_DEF, 58, "Attribute", RGB(0,0xA0,0) ),
-	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 59, "AttributeKW", RGB(0,0xA0,0) ),
-	STYLE_CHILD2( STYLE_CSS_DEF, 60, "Value", RGB(0,0,0xE0) ),
-	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 61, "ValueKW", RGB(0,0,0xE0) ),
-	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 62, "At-Rule", RGB(0x80,0,0x80) ),
-	STYLE_CHILD2( STYLE_CSS_DEF, 63, "Class", RGB(0xB0,0x50,0) ),
-	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 64, "Id", RGB(0xA0,0,0) ),
-	STYLE_CHILD2( STYLE_CSS_DEF, 65, "Pseudo", RGB(0xC0,0,0x80) ),
-	STYLE_CHILD2( STYLE_CSS_DEF, 66, "Function", clrLabel ),
-	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 67, "Important", RGB(0xFF,0,0) ),
-	STYLE_CHILD2( STYLE_CSS_DEF, 68, "Variable", clrVar ),
-	STYLE_CHILD2( STYLE_CSS_DEF, 69, "Url", RGB(0,0x60,0) ),
+	STYLE_CHILD_ITALIC( STYLE_CSS_DEF, 41, "Comment", clrComment ),
+	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 42, "Symbol", RGB(0,0x80,0) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 43, "Number", clrNumber ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 44, "String", clrString ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 45, "Char", clrChar ),
+	STYLE_CHILD_EOL( STYLE_CSS_DEF, 46, "Unquoted Values", -1, clrUnquoted ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 47, "Selector", RGB(0xE0,0,0) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 48, "Attribute", RGB(0,0xA0,0) ),
+	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 49, "AttributeKW", RGB(0,0xA0,0) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 50, "Value", RGB(0,0,0xE0) ),
+	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 51, "ValueKW", RGB(0,0,0xE0) ),
+	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 52, "At-Rule", RGB(0x80,0,0x80) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 53, "Class", RGB(0xB0,0x50,0) ),
+	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 54, "Id", RGB(0xA0,0,0) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 55, "Pseudo", RGB(0xC0,0,0x80) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 56, "Function", clrLabel ),
+	STYLE_CHILD_BOLD( STYLE_CSS_DEF, 57, "Important", RGB(0xFF,0,0) ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 58, "Variable", clrVar ),
+	STYLE_CHILD2( STYLE_CSS_DEF, 59, "Url", RGB(0,0x60,0) ),
 
-// JS 40-49
+// JS
 	STYLE_PARENT( STYLE_JS_DEF, "JS", 0xFFFBF0 ),
-	STYLE_CHILD_BOLD( STYLE_JS_DEF, 41, "Keyword", clrKeyword ),
-	STYLE_CHILD_ITALIC( STYLE_JS_DEF, 42, "Comment", clrComment ),
-	STYLE_CHILD_BOLD( STYLE_JS_DEF, 43, "Symbol", RGB(0,0x80,0) ),
-	STYLE_CHILD2( STYLE_JS_DEF, 44, "String", clrString ),
-	STYLE_CHILD2( STYLE_JS_DEF, 45, "Char",	clrChar ),
-	STYLE_CHILD2( STYLE_JS_DEF, 46, "JS RegExp", clrRegExp ),
-	STYLE_CHILD_BOLD( STYLE_JS_DEF, 47, "JS RegExp Modifiers", clrRegExp ),
-	STYLE_CHILD_EOL( STYLE_JS_DEF, 48, "Unquoted Values", -1, clrUnquoted ),
-	STYLE_CHILD2( STYLE_JS_DEF, 49, "Number", clrNumber ),
+	STYLE_CHILD_BOLD( STYLE_JS_DEF, 61, "Keyword", clrKeyword ),
+	STYLE_CHILD_ITALIC( STYLE_JS_DEF, 62, "Comment", clrComment ),
+	STYLE_CHILD_BOLD( STYLE_JS_DEF, 63, "Symbol", RGB(0,0x80,0) ),
+	STYLE_CHILD2( STYLE_JS_DEF, 64, "String", clrString ),
+	STYLE_CHILD2( STYLE_JS_DEF, 65, "Char",	clrChar ),
+	STYLE_CHILD2( STYLE_JS_DEF, 66, "JS RegExp", clrRegExp ),
+	STYLE_CHILD_BOLD( STYLE_JS_DEF, 67, "JS RegExp Modifiers", clrRegExp ),
+	STYLE_CHILD_EOL( STYLE_JS_DEF, 68, "Unquoted Values", -1, clrUnquoted ),
+	STYLE_CHILD2( STYLE_JS_DEF, 69, "Number", clrNumber ),
+	STYLE_CHILD2( STYLE_JS_DEF, 70, "Decorator", clrPrepocessor ),
+	STYLE_CHILD_BOLD( STYLE_JS_DEF, 71, "Global Object", RGB(0x80,0x00,0x80) ),
+	STYLE_CHILD2( STYLE_JS_DEF, 76, "Function", RGB(0x00,0x50,0x90) ),
+	STYLE_CHILD_ITALIC( STYLE_JS_DEF, 74, "Doc Comment", RGB(0x30,0x80,0x30) ),
+	STYLE_CHILD_BOLD( STYLE_JS_DEF, 75, "Doc Tag", RGB(0x30,0x80,0x30) ),
+	STYLE_CHILD2( STYLE_JS_DEF, 72, "Template", RGB(0x00,0x80,0x00) ),
+	STYLE_CHILD_BOLD( STYLE_JS_DEF, 73, "Template ${ }", RGB(0x00,0x60,0x00) ),
 
 // template {{...}} 80-94
 	STYLE_PARENT( STYLE_TPL_DEF, "Template", RGB(0xFF,0xF2,0xCC) ),

@@ -21,6 +21,7 @@
 #include "lexNSIS.h"
 #include "lexJS.h"
 #include "lexCSS.h"
+#include "stylesXHTML.h"
 #include "lexIniDg.h"
 #include <regex>
 #include "sciIterator.h"
@@ -2656,9 +2657,9 @@ void CEditor::fillFuncs_int( CTabPage& page, int start, int end )
 	int stySymbol = 3;
 	if( isHtmlLexer(sci.Lexer()) )
 	{
-		styComment = 42;
-		styDocComment = 42;
-		stySymbol = 43;
+		styComment = STYLE_JS_COMMENT;
+		styDocComment = STYLE_JS_DOCCOMMENT;
+		stySymbol = STYLE_JS_SYMBOL;
 	}
 
 	std::regex expr( "function[ \\t]+([a-zA-Z0-9_#$]+)[ \\t]*(\\([^)]*\\))|"
@@ -2731,7 +2732,7 @@ void CEditor::FillFuncs( CTabPage& page, int posFrom )
 		if( posFrom>0 )
 		{
 			int sty = sci.GetStyleAt(posFrom);
-			if( sty>=40 && sty<50 )
+			if( isHtmlJSStyle(sty) )
 			{
 				start = posFrom;
 				bJS = true;
@@ -2742,13 +2743,13 @@ void CEditor::FillFuncs( CTabPage& page, int posFrom )
 			int sty = sci.GetStyleAt(i);
 			if( bJS )
 			{
-				if( sty<40 || sty>=50 )
+				if( !isHtmlJSStyle(sty) )
 				{
 					fillFuncs_int( page, start, i-1 );
 					bJS = false;
 				}
 			} else {
-				if( sty>=40 && sty<50 )
+				if( isHtmlJSStyle(sty) )
 				{
 					start = i;
 					bJS = true;
