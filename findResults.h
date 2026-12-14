@@ -51,6 +51,7 @@ struct CFindResult {
 	vector<CFindMatch> matches;
 	wstring wsText; // as shown: without the leading spaces, a long line cut, tabs and control chars as spaces
 	string styles;  // the style of every char of wsText in the source editor
+	int indent{};   // the leading spaces of the source line, in columns (tabs by the tab width of the editor)
 };
 
 struct CFindFile {
@@ -58,6 +59,7 @@ struct CFindFile {
 	HWND hSci;      // source editor, to find the tab (also an untitled one); nullptr: closed
 	int first, cnt; // its results: m_results[first, first+cnt)
 	int cntMatches;
+	int minIndent;  // the smallest indent of its results: the indents are shown relative to it
 	bool bHeader;   // in files: a file row before its results
 	bool bCollapsed;
 	std::array<CStyleAttr, 256> attrs; // the styles of the editor: read by the search, again by SetupStyles() while it is opened
@@ -93,7 +95,10 @@ class CFindResults {
 	void fitColumns() const;              // the column 1 takes the rest of the width
 	int lineNoWidth() const;
 	int glyphX(const RECT& r);      // the file rows: the x of the fold glyph, in the column 0
-	int resultX(const RECT& r);     // the result rows: the x of the text, indented from the path of the file rows
+	static constexpr int maxIndent = 40; // columns: a deeper line is not moved further
+	int resultX(const RECT& r) const; // the result rows: the x of the text, indented from the path of the file rows
+	int indentOf(const CFindResult& res) const; // the shown indent in columns: relative to its file, limited
+	int textX(HDC hDC, const RECT& r, const CFindResult& res) const; // resultX() + the indent of the line
 	wstring rowText(int row);       // for Copy
 	void drawRow(HDC hDC, int row);
 	// the runs of a result row from x: f(text, len, x, cx, attr, iMatch); the font of the run is selected into hDC

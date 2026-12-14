@@ -100,10 +100,13 @@ void CFindResults::Begin() {
 }
 
 // the source line as shown, with its styles and the columns of its matches
-static void copyLine(CSciWrapper& src, CFindResult& res, bool bAnsi) {
+static void copyLine(CSciWrapper& src, CFindResult& res, bool bAnsi, int tabWidth) {
 	int lineStart = src.PositionFromLine(res.line);
 	string sLine = src.GetTextRange(lineStart, src.GetLineEndPosition(res.line));
-	int trim = (int)min(sLine.find_first_not_of(" \t"), sLine.size()); // leading spaces aren't shown
+	int trim = (int)min(sLine.find_first_not_of(" \t"), sLine.size()); // leading spaces aren't copied: drawn as the indent
+	res.indent = 0;
+	for( int i = 0; i < trim; i++ )
+		res.indent = sLine[i] == '\t' ? (res.indent / tabWidth + 1) * tabWidth : res.indent + 1;
 	sLine.erase(0, trim);
 	bool bCut = false;
 	if( sLine.size() > MAX_LINE_LEN ) {
@@ -195,8 +198,12 @@ void CFindResults::AddFile(CSciWrapper& src, HWND hSci, const string& sFile, con
 
 	// the lexer styles only the shown part of the editor: up to the last match
 	src.ColorizeTo(src.GetLineEndPosition(m_results.back().line));
-	for( int i = file.first; i < (int)m_results.size(); i++ )
-		copyLine(src, m_results[i], bAnsi);
+	int tabWidth = max((int)src.Call(SCI_GETTABWIDTH), 1);
+	file.minIndent = INT_MAX;
+	for( int i = file.first; i < (int)m_results.size(); i++ ) {
+		copyLine(src, m_results[i], bAnsi, tabWidth);
+		file.minIndent = min(file.minIndent, m_results[i].indent);
+	}
 }
 
 void CFindResults::End(const string& sTitle) {
@@ -287,8 +294,23 @@ int CFindResults::glyphX(const RECT& r) {
 	return r.left + g_dpi.scale(8);
 }
 
-int CFindResults::resultX(const RECT& r) {
+int CFindResults::resultX(const RECT& r) const {
 	return r.left + m_list.GetColumnWidth(0) + g_dpi.scale(6 + 16); // pad as the list view + the indent
+}
+
+int CFindResults::indentOf(const CFindResult& res) const {
+	return min(res.indent - m_files[res.iFile].minIndent, maxIndent);
+}
+
+int CFindResults::textX(HDC hDC, const RECT& r, const CFindResult& res) const {
+	int cols = indentOf(res);
+	if( cols <= 0 )
+		return resultX(r);
+	HGDIOBJ hOld = SelectObject(hDC, m_pLook->font(0));
+	SIZE size{};
+	GetTextExtentPoint32W(hDC, L" ", 1, &size);
+	SelectObject(hDC, hOld);
+	return resultX(r) + cols * (int)size.cx;
 }
 
 /////////////////////////////////////////////////////////////////////
@@ -411,7 +433,7 @@ wstring CFindResults::rowText(int row) {
 	if( r.type == rowFile )
 		return utf2w(m_files[r.idx].sFile) + L" (" + to_wstring(m_files[r.idx].cntMatches) + L")";
 	const CFindResult& res = m_results[r.idx];
-	return to_wstring(res.line + 1) + L": " + res.wsText;
+	return to_wstring(res.line + 1) + L": " + wstring(indentOf(res), L' ') + res.wsText;
 }
 
 void CFindResults::Copy() {
@@ -479,7 +501,8 @@ int CFindResults::matchFromX(int row, int x) {
 	int best = 0;
 	HDC hDC = ::GetDC(m_list.hWnd());
 	HGDIOBJ hOld = SelectObject(hDC, m_pLook->hFont);
-	forRuns(hDC, m_results[m_rows[row].idx], resultX(r), [&](const wchar_t*, int, int xRun, int, const CStyleAttr&, int iMatch) {
+	const CFindResult& res = m_results[m_rows[row].idx];
+	forRuns(hDC, res, textX(hDC, r, res), [&](const wchar_t*, int, int xRun, int, const CStyleAttr&, int iMatch) {
 		if( xRun > x )
 			return false;
 		if( iMatch >= 0 )
@@ -569,7 +592,7 @@ void CFindResults::drawRow(HDC hDC, int row) {
 		COLORREF back = bSel ? clrSel : clrPane;
 		fill(r1, back);
 		IntersectClipRect(hDC, r1.left, r1.top, r1.right, r1.bottom);
-		forRuns(hDC, res, resultX(r), [&](const wchar_t* s, int len, int x, int cx, const CStyleAttr& a, int iMatch) {
+		forRuns(hDC, res, textX(hDC, r, res), [&](const wchar_t* s, int len, int x, int cx, const CStyleAttr& a, int iMatch) {
 			COLORREF b, f;
 			if( iMatch >= 0 && look.match.bBack ) { // the colors of the editor on the Match background
 				b = look.match.back;
@@ -739,11 +762,11 @@ static wstring caption(const string& s, int cnt = -1, int lines = 0, int files =
 	wstring ws = utf2w(CFindResults::EscapeTitle(s));
 	if( ws.size() > 30 )
 		ws = ws.substr(0, 29) + L"\x2026"; // ...
-	ws = L"\"" + ws + L"\"";
-	if( cnt >= 0 )
-		ws += L" (" + to_wstring(cnt) + L" in " + to_wstring(lines) + L")";
-	if( cnt >= 0 && allFiles >= 0 ) // in files
-		ws += L" [" + to_wstring(files) + L" of " + to_wstring(allFiles) + L"]";
+//	ws = L"\"" + ws + L"\"";
+//	if( cnt >= 0 )
+//		ws += L" (" + to_wstring(cnt) + L" in " + to_wstring(lines) + L")";
+//	if( cnt >= 0 && allFiles >= 0 ) // in files
+//		ws += L" [" + to_wstring(files) + L" of " + to_wstring(allFiles) + L"]";
 	return ws;
 }
 
