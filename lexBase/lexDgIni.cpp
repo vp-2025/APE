@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "lexIniDg.h"
+#include "lexDgIni.h"
 #include "sci.h"
 #include "shared/str.h"
 #include "shared/platform.h"

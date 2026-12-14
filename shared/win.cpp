@@ -291,12 +291,42 @@ HTREEITEM CTreeCtrl::InsertItem(HTREEITEM hParent, const char *sz, void *data) {
     return TreeView_InsertItem(m_hWnd, &is);
 }
 
-void *CTreeCtrl::GetItemData(HTREEITEM hItem) {
-    TVITEM tvi = {0};
+bool CTreeCtrl::CreateEx(HWND hParent, DWORD dwStyle, DWORD dwStyleEx) {
+    InitCommonControls(ICC_TREEVIEW_CLASSES);
+    m_hWnd = CreateWindowExW(dwStyleEx, WC_TREEVIEWW, L"", dwStyle, 0, 0, 0, 0, hParent, nullptr, g_hInst, nullptr);
+    return m_hWnd != nullptr;
+}
+
+HTREEITEM CTreeCtrl::InsertItem(HTREEITEM hParent, HTREEITEM hAfter, const std::wstring &ws, LPARAM lParam) const {
+    TVINSERTSTRUCTW is{};
+    is.hParent = hParent;
+    is.hInsertAfter = hAfter;
+    is.item.mask = TVIF_TEXT | TVIF_PARAM;
+    is.item.pszText = (LPWSTR) ws.c_str();
+    is.item.lParam = lParam;
+    return (HTREEITEM) SendMessageW(TVM_INSERTITEMW, 0, (LPARAM) &is);
+}
+
+LPARAM CTreeCtrl::GetItemParam(HTREEITEM hItem, LPARAM def) const {
+    if (!hItem)
+        return def;
+    TVITEMW tvi{};
     tvi.hItem = hItem;
     tvi.mask = TVIF_PARAM;
-    TreeView_GetItem(m_hWnd, &tvi);
-    return (void *) tvi.lParam;
+    if (!SendMessageW(TVM_GETITEMW, 0, (LPARAM) &tvi))
+        return def;
+    return tvi.lParam;
+}
+
+std::wstring CTreeCtrl::GetItemTextW(HTREEITEM hItem, int cchMax) const {
+    std::wstring ws(cchMax, L'\0');
+    TVITEMW tvi{};
+    tvi.hItem = hItem;
+    tvi.mask = TVIF_TEXT;
+    tvi.pszText = ws.data();
+    tvi.cchTextMax = cchMax;
+    SendMessageW(TVM_GETITEMW, 0, (LPARAM) &tvi);
+    return tvi.pszText; // up to the ending zero; the control can point it to its own buffer
 }
 
 /////////////////////////////////////////////////////////////////////
@@ -309,6 +339,12 @@ bool CListCtrl::Create(HWND hParent, DWORD dwStyleAdd) {
     m_hWnd = CreateWindow(WC_LISTVIEW, "", WS_CHILD | dwStyleAdd, 0, 0, r.width(), r.height(),
                           hParent, (HMENU) 0, g_hInst, NULL);
     return m_hWnd != NULL;
+}
+
+bool CListCtrl::CreateEx(HWND hParent, DWORD dwStyle, DWORD dwStyleEx) {
+    InitCommonControls(ICC_LISTVIEW_CLASSES);
+    m_hWnd = CreateWindowExW(dwStyleEx, WC_LISTVIEWW, L"", dwStyle, 0, 0, 0, 0, hParent, nullptr, g_hInst, nullptr);
+    return m_hWnd != nullptr;
 }
 
 int CListCtrl::InsertItem(int idx, const char *sz, void *data, int img) {
@@ -355,6 +391,25 @@ void CListCtrl::InsertColumn(int idx, LPCSTR szName, int width, bool bCenter) {
         lvc.fmt = LVCFMT_CENTER;
     }
     ListView_InsertColumn(m_hWnd, idx, &lvc);
+}
+
+void CListCtrl::InsertColumnW(int idx, LPCWSTR wsName, int width) const {
+    LVCOLUMNW col{};
+    col.mask = LVCF_WIDTH | LVCF_SUBITEM;
+    col.cx = width;
+    col.iSubItem = idx;
+    if (wsName) {
+        col.mask |= LVCF_TEXT;
+        col.pszText = (LPWSTR) wsName;
+    }
+    SendMessageW(LVM_INSERTCOLUMNW, idx, (LPARAM) &col);
+}
+
+void CListCtrl::SetColumnTextW(int idx, LPCWSTR wsName) const {
+    LVCOLUMNW col{};
+    col.mask = LVCF_TEXT;
+    col.pszText = (LPWSTR) wsName;
+    SendMessageW(LVM_SETCOLUMNW, idx, (LPARAM) &col);
 }
 
 /////////////////////////////////////////////////////////////////////

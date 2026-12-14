@@ -27,43 +27,32 @@ static void readAttrs(HWND hSci, std::array<CStyleAttr, 256>& attrs) {
 // CFindResults: the list
 
 void CFindResults::Create(HWND hParent, const CResultsLook* pLook) {
-	INITCOMMONCONTROLSEX icc = {sizeof(icc), ICC_LISTVIEW_CLASSES};
-	InitCommonControlsEx(&icc);
 	m_pLook = pLook;
-	m_hList = CreateWindowExW(WS_EX_CLIENTEDGE, WC_LISTVIEWW, L"",
-			WS_CHILD | WS_TABSTOP | LVS_REPORT | LVS_OWNERDATA | LVS_NOCOLUMNHEADER | LVS_SHOWSELALWAYS,
-			0, 0, 0, 0, hParent, nullptr, g_hInst, nullptr);
-	::SendMessage(m_hList, WM_SETFONT, (WPARAM)pLook->hFont, FALSE);
-	::SendMessage(m_hList, CCM_SETUNICODEFORMAT, TRUE, 0); // LVN_GETDISPINFOW
-	ListView_SetExtendedListViewStyle(m_hList, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_GRIDLINES);
-	::SendMessage(m_hList, WM_CHANGEUISTATE, MAKEWPARAM(UIS_SET, UISF_HIDEFOCUS), 0); // no focus rectangle of the row
-	LVCOLUMNW col{};
-	col.mask = LVCF_WIDTH | LVCF_SUBITEM;
-	col.cx = g_dpi.scale(40);
-	col.iSubItem = 0; // the line numbers
-	::SendMessage(m_hList, LVM_INSERTCOLUMNW, 0, (LPARAM)&col);
-	col.iSubItem = 1; // the text: the rest of the width
-	::SendMessage(m_hList, LVM_INSERTCOLUMNW, 1, (LPARAM)&col);
-	SetWindowSubclass(m_hList, ListProc, 1, (DWORD_PTR)this);
+	m_list.CreateEx(hParent, WS_CHILD | WS_TABSTOP | LVS_REPORT | LVS_OWNERDATA | LVS_NOCOLUMNHEADER | LVS_SHOWSELALWAYS,
+			WS_EX_CLIENTEDGE);
+	m_list.SetFont(pLook->hFont);
+	m_list.SetUnicodeFormat(); // LVN_GETDISPINFOW
+	m_list.SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_GRIDLINES);
+	m_list.HideFocusRect();
+	m_list.InsertColumnW(0, nullptr, g_dpi.scale(40)); // the line numbers
+	m_list.InsertColumnW(1, nullptr, g_dpi.scale(40)); // the text: the rest of the width
+	SetWindowSubclass(m_list.hWnd(), ListProc, 1, (DWORD_PTR)this);
 	applyTheme();
 }
 
 void CFindResults::applyTheme() const {
-	g_theme.applySci(m_hList); // scrollbars + no 3D border in dark mode
-	COLORREF clrBack = g_theme.paneBack();
-	ListView_SetBkColor(m_hList, clrBack);
-	ListView_SetTextBkColor(m_hList, clrBack);
-	ListView_SetTextColor(m_hList, g_theme.isDark() ? CTheme::clrText : GetSysColor(COLOR_WINDOWTEXT));
-	InvalidateRect(m_hList, nullptr, TRUE);
+	g_theme.applySci(m_list.hWnd()); // scrollbars + no 3D border in dark mode
+	m_list.SetColors(g_theme.paneBack(), g_theme.isDark() ? CTheme::clrText : GetSysColor(COLOR_WINDOWTEXT));
+	m_list.Invalidate();
 }
 
 void CFindResults::SetupStyles() {
 	for( auto& file : m_files )
 		if( file.hSci && ::IsWindow(file.hSci) )
 			readAttrs(file.hSci, file.attrs);
-	ListView_SetColumnWidth(m_hList, 0, lineNoWidth()); // the font of the line numbers
+	m_list.SetColumnWidth(0, lineNoWidth()); // the font of the line numbers
 	fitColumns();
-	InvalidateRect(m_hList, nullptr, TRUE);
+	m_list.Invalidate();
 }
 
 string CFindResults::EscapeTitle(string s) {
@@ -79,7 +68,7 @@ void CFindResults::Clear() {
 	m_rows.clear();
 	m_clickRow = -1;
 	ResetShown();
-	ListView_SetItemCountEx(m_hList, 0, 0);
+	m_list.SetItemCountEx(0);
 }
 
 void CFindResults::onSciClosed(HWND hSci) {
@@ -214,12 +203,12 @@ void CFindResults::End(const string& sTitle) {
 	m_sTitle = sTitle;
 	m_wsTitle = utf2w(sTitle);
 	rebuildRows(true);
-	ListView_SetColumnWidth(m_hList, 0, lineNoWidth());
+	m_list.SetColumnWidth(0, lineNoWidth());
 	fitColumns();
 	selectRow(0); // the title: no result is shown yet
 	m_bFilling = false;
 	// all the rows again: the list was empty, while the files were opened
-	RedrawWindow(m_hList, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME);
+	RedrawWindow(m_list.hWnd(), nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME);
 }
 
 void CFindResults::rebuildRows(bool bNew) {
@@ -235,9 +224,9 @@ void CFindResults::rebuildRows(bool bNew) {
 				m_rows.push_back({rowResult, r});
 	}
 	// a new count from 0: the list has to compute its scroll and its visible rows again (no LVSICF_NOSCROLL)
-	ListView_SetItemCountEx(m_hList, (int)m_rows.size(), bNew ? 0 : LVSICF_NOSCROLL);
+	m_list.SetItemCountEx((int)m_rows.size(), bNew ? 0 : LVSICF_NOSCROLL);
 	fitColumns(); // the vertical scrollbar can come or go
-	InvalidateRect(m_hList, nullptr, FALSE);
+	m_list.Invalidate(false);
 }
 
 int CFindResults::rowOf(int type, int idx) const {
@@ -263,14 +252,12 @@ int CFindResults::fileOfRow(int row) const {
 void CFindResults::selectRow(int row) {
 	bool bFilling = m_bFilling;
 	m_bFilling = true; // not a navigation by the user
-	ListView_SetItemState(m_hList, -1, 0, LVIS_SELECTED | LVIS_FOCUSED);
+	m_list.ClearSelection();
 	if( row >= 0 && row < (int)m_rows.size() ) {
-		ListView_SetItemState(m_hList, row, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
-		ListView_SetSelectionMark(m_hList, row);
-		RECT rc{};
-		::GetClientRect(m_hList, &rc);
-		if( rc.bottom > 0 )
-			ListView_EnsureVisible(m_hList, row, FALSE);
+		m_list.SelectItem(row);
+		m_list.SetSelectionMark(row);
+		if( m_list.GetClientRect().bottom > 0 )
+			m_list.EnsureVisible(row, false);
 		else // no height yet (the results pane is not laid out): the list would scroll to a wrong origin,
 			m_bEnsureVisible = true; // its repaints would draw no rows and the first row would be moved down
 	}
@@ -281,11 +268,9 @@ void CFindResults::fitColumns() const {
 	if( m_bFitting ) // the width changes the scrollbars: WM_SIZE again
 		return;
 	m_bFitting = true;
-	RECT rc;
-	::GetClientRect(m_hList, &rc);
-	int w = max((int)(rc.right - ListView_GetColumnWidth(m_hList, 0)), g_dpi.scale(50));
-	if( ListView_GetColumnWidth(m_hList, 1) != w )
-		ListView_SetColumnWidth(m_hList, 1, w);
+	int w = max((int)(m_list.GetClientRect().right - m_list.GetColumnWidth(0)), g_dpi.scale(50));
+	if( m_list.GetColumnWidth(1) != w )
+		m_list.SetColumnWidth(1, w);
 	m_bFitting = false;
 }
 
@@ -294,7 +279,7 @@ int CFindResults::lineNoWidth() const {
 	for( const auto& res : m_results )
 		maxLine = max(maxLine, res.line + 1);
 	wstring ws(to_wstring(maxLine).size() + 1, L'9'); // + a digit of room: the current row is bold
-	int w = (int)::SendMessage(m_hList, LVM_GETSTRINGWIDTHW, 0, (LPARAM)ws.c_str()) + g_dpi.scale(14);
+	int w = m_list.GetStringWidth(ws) + g_dpi.scale(14);
 	return max(w, g_dpi.scale(32)); // the fold glyph of the file rows
 }
 
@@ -303,7 +288,7 @@ int CFindResults::glyphX(const RECT& r) {
 }
 
 int CFindResults::resultX(const RECT& r) {
-	return r.left + ListView_GetColumnWidth(m_hList, 0) + g_dpi.scale(6 + 16); // pad as the list view + the indent
+	return r.left + m_list.GetColumnWidth(0) + g_dpi.scale(6 + 16); // pad as the list view + the indent
 }
 
 /////////////////////////////////////////////////////////////////////
@@ -431,9 +416,9 @@ wstring CFindResults::rowText(int row) {
 
 void CFindResults::Copy() {
 	wstring ws;
-	for( int i = ListView_GetNextItem(m_hList, -1, LVNI_SELECTED); i >= 0; i = ListView_GetNextItem(m_hList, i, LVNI_SELECTED) )
+	for( int i : m_list.GetSelectedItems() )
 		ws += rowText(i) + L"\r\n";
-	if( ws.empty() || !::OpenClipboard(m_hList) )
+	if( ws.empty() || !::OpenClipboard(m_list.hWnd()) )
 		return;
 	::EmptyClipboard();
 	size_t size = (ws.size() + 1) * sizeof(wchar_t);
@@ -449,7 +434,7 @@ void CFindResults::Copy() {
 void CFindResults::SelectAll() {
 	bool bFilling = m_bFilling;
 	m_bFilling = true;
-	ListView_SetItemState(m_hList, -1, LVIS_SELECTED, LVIS_SELECTED);
+	m_list.SelectAll();
 	m_bFilling = bFilling;
 }
 
@@ -489,10 +474,10 @@ template<class F> void CFindResults::forRuns(HDC hDC, const CFindResult& res, in
 int CFindResults::matchFromX(int row, int x) {
 	RECT r;
 	if( row < 0 || row >= (int)m_rows.size() || m_rows[row].type != rowResult
-			|| !ListView_GetItemRect(m_hList, row, &r, LVIR_BOUNDS) )
+			|| !m_list.GetItemRect(row, r) )
 		return 0;
 	int best = 0;
-	HDC hDC = ::GetDC(m_hList);
+	HDC hDC = ::GetDC(m_list.hWnd());
 	HGDIOBJ hOld = SelectObject(hDC, m_pLook->hFont);
 	forRuns(hDC, m_results[m_rows[row].idx], resultX(r), [&](const wchar_t*, int, int xRun, int, const CStyleAttr&, int iMatch) {
 		if( xRun > x )
@@ -502,7 +487,7 @@ int CFindResults::matchFromX(int row, int x) {
 		return true;
 	});
 	SelectObject(hDC, hOld);
-	::ReleaseDC(m_hList, hDC);
+	::ReleaseDC(m_list.hWnd(), hDC);
 	return best;
 }
 
@@ -510,18 +495,18 @@ int CFindResults::matchFromX(int row, int x) {
 // the matches keep their background
 void CFindResults::drawRow(HDC hDC, int row) {
 	RECT r, rc;
-	if( row < 0 || row >= (int)m_rows.size() || !ListView_GetItemRect(m_hList, row, &r, LVIR_BOUNDS) )
+	if( row < 0 || row >= (int)m_rows.size() || !m_list.GetItemRect(row, r) )
 		return;
-	::GetClientRect(m_hList, &rc);
+	rc = m_list.GetClientRect();
 	r.right = max(r.right, rc.right);
 	const CResultsLook& look = *m_pLook;
-	bool bFocus = ::GetFocus() == m_hList;
-	bool bSel = (ListView_GetItemState(m_hList, row, LVIS_SELECTED) & LVIS_SELECTED) != 0;
+	bool bFocus = m_list.hasFocus();
+	bool bSel = m_list.IsSelected(row);
 	COLORREF clrPane = g_theme.paneBack();
 	COLORREF clrSel = g_theme.selBack(bFocus);
 	auto noColor = (COLORREF)-1;
 	COLORREF foreSel = bSel && bFocus ? g_theme.selText() : noColor;
-	int w0 = ListView_GetColumnWidth(m_hList, 0);
+	int w0 = m_list.GetColumnWidth(0);
 	int pad = g_dpi.scale(6); // as the list view
 
 	int saved = SaveDC(hDC);
@@ -631,11 +616,10 @@ void CFindResults::onGetDispInfo(NMLVDISPINFOW* pDI) {
 
 void CFindResults::PopupPoint(int &x, int &y) const {
 	RECT r{};
-	int row = curRow();
-	if (row >= 0)
-		ListView_GetItemRect(m_hList, row, &r, LVIR_BOUNDS);
-	POINT pt = {r.left, r.bottom};
-	::ClientToScreen(m_hList, &pt);
+	if (int row = curRow(); row >= 0)
+		m_list.GetItemRect(row, r);
+	POINT pt = {.x = r.left, .y = r.bottom};
+	m_list.ClientToScreen(pt);
 	x = pt.x;
 	y = pt.y;
 }
@@ -674,11 +658,11 @@ LRESULT CALLBACK CFindResults::ListProc(HWND hWnd, UINT msg, WPARAM wParam, LPAR
 	case WM_LBUTTONDBLCLK: {
 		LVHITTESTINFO hti{};
 		hti.pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
-		int row = ListView_HitTest(hWnd, &hti);
+		int row = p->m_list.HitTest(hti);
 		if( row >= 0 && row < (int)p->m_rows.size() ) {
 			RECT r;
-			ListView_GetItemRect(hWnd, row, &r, LVIR_BOUNDS);
-			if( p->isFileRow(row) && hti.pt.x < r.left + ListView_GetColumnWidth(hWnd, 0) ) { // the fold glyph
+			p->m_list.GetItemRect(row, r);
+			if( p->isFileRow(row) && hti.pt.x < r.left + p->m_list.GetColumnWidth(0) ) { // the fold glyph
 				::SetFocus(hWnd);
 				p->selectRow(row);
 				int iFile = p->m_rows[row].idx;
@@ -707,7 +691,7 @@ LRESULT CALLBACK CFindResults::ListProc(HWND hWnd, UINT msg, WPARAM wParam, LPAR
 		if( p->m_bEnsureVisible && HIWORD(lParam) > 0 ) { // a row was selected, while the list had no height
 			p->m_bEnsureVisible = false;
 			int row = p->curRow();
-			ListView_EnsureVisible(hWnd, row >= 0 ? row : 0, FALSE);
+			p->m_list.EnsureVisible(row >= 0 ? row : 0, false);
 		}
 		return lr;
 	}

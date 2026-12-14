@@ -5,23 +5,21 @@
 #include "shared/platform.h"
 
 void COutline::Create(HWND hParent, HFONT hFont) {
-	INITCOMMONCONTROLSEX icc = {sizeof(icc), ICC_TREEVIEW_CLASSES};
-	InitCommonControlsEx(&icc);
-	m_hTree = CreateWindowExW(WS_EX_CLIENTEDGE, WC_TREEVIEWW, L"",
+	m_tree.CreateEx(hParent,
 			WS_CHILD | WS_TABSTOP | TVS_HASBUTTONS | TVS_HASLINES | TVS_LINESATROOT | TVS_SHOWSELALWAYS | TVS_NOHSCROLL | TVS_INFOTIP, // only the vertical scrollbar; TVN_GETINFOTIP: the count of the children
-			0, 0, 0, 0, hParent, nullptr, g_hInst, nullptr);
+			WS_EX_CLIENTEDGE);
 	m_fonts.Create(hFont); // the comments, the template lines: bold, italic, bold italic
-	::SendMessage(m_hTree, WM_SETFONT, (WPARAM)m_fonts.hFont, FALSE);
+	m_tree.SetFont(m_fonts.hFont);
 	applyTheme();
 }
 
 void COutline::applyTheme() const {
-	g_theme.applySci(m_hTree); // scrollbars + no 3D border in dark mode
+	g_theme.applySci(m_tree.hWnd()); // scrollbars + no 3D border in dark mode
 	bool bDark = g_theme.isDark();
-	TreeView_SetBkColor(m_hTree, bDark ? CTheme::clrEditorBack : (COLORREF)-1);
-	TreeView_SetTextColor(m_hTree, bDark ? CTheme::clrText : (COLORREF)-1);
-	TreeView_SetLineColor(m_hTree, bDark ? CTheme::clrBorder : CLR_DEFAULT);
-	InvalidateRect(m_hTree, nullptr, TRUE);
+	m_tree.SetBkColor(bDark ? CTheme::clrEditorBack : (COLORREF)-1);
+	m_tree.SetTextColor(bDark ? CTheme::clrText : (COLORREF)-1);
+	m_tree.SetLineColor(bDark ? CTheme::clrBorder : CLR_DEFAULT);
+	m_tree.Invalidate();
 }
 
 // the line as the item text: trimmed, tabs as spaces, not longer than maxLen
@@ -142,7 +140,7 @@ static bool isBraceHeader(const wstring& ws) {
 void COutline::Fill(CSciWrapper& sci) {
 	saveCollapsed();
 	m_bFilling = true;
-	::SendMessage(m_hTree, WM_SETREDRAW, FALSE, 0);
+	m_tree.SetRedraw(false);
 	deleteAll();
 	m_lineToItem.clear();
 	m_headers.clear();
@@ -197,14 +195,8 @@ void COutline::Fill(CSciWrapper& sci) {
 		while( !parents.empty() && parents.back().level >= lvl )
 			parents.pop_back();
 
-		TVINSERTSTRUCTW is{};
-		is.hParent = parents.empty() ? TVI_ROOT : parents.back().h;
 		HTREEITEM& last = parents.empty() ? lastRoot : parents.back().last;
-		is.hInsertAfter = last ? last : TVI_LAST;
-		is.item.mask = TVIF_TEXT | TVIF_PARAM;
-		is.item.pszText = (LPWSTR)ws.c_str();
-		is.item.lParam = lineItem;
-		auto h = (HTREEITEM)::SendMessageW(m_hTree, TVM_INSERTITEMW, 0, (LPARAM)&is);
+		HTREEITEM h = m_tree.InsertItem(parents.empty() ? TVI_ROOT : parents.back().h, last ? last : TVI_LAST, ws, lineItem);
 		if( !h )
 			break;
 		last = h;
@@ -229,26 +221,26 @@ void COutline::Fill(CSciWrapper& sci) {
 		parents.push_back({lvl, h, path, nullptr});
 	}
 	for( HTREEITEM h : expand ) // the items without children are not expanded by the tree
-		TreeView_Expand(m_hTree, h, TVE_EXPAND);
+		m_tree.Expand(h);
 
-	::SendMessage(m_hTree, WM_SETREDRAW, TRUE, 0);
-	InvalidateRect(m_hTree, nullptr, TRUE);
+	m_tree.SetRedraw(true);
+	m_tree.Invalidate();
 	m_bFilling = false;
 }
 
 // fast: without a selection the tree does not select the next item for every deleted one
 void COutline::deleteAll() const {
-	TreeView_SelectItem(m_hTree, nullptr);
-	TreeView_DeleteAllItems(m_hTree);
+	m_tree.SelectItem(nullptr);
+	m_tree.DeleteAllItems();
 }
 
 void COutline::Clear() {
 	saveCollapsed();
 	m_bFilling = true;
-	::SendMessage(m_hTree, WM_SETREDRAW, FALSE, 0);
+	m_tree.SetRedraw(false);
 	deleteAll();
-	::SendMessage(m_hTree, WM_SETREDRAW, TRUE, 0);
-	InvalidateRect(m_hTree, nullptr, TRUE);
+	m_tree.SetRedraw(true);
+	m_tree.Invalidate();
 	m_bFilling = false;
 	m_lineToItem.clear();
 	m_headers.clear();
@@ -263,19 +255,12 @@ void COutline::onSciClosed(HWND hSci) {
 }
 
 wstring COutline::ItemText(HTREEITEM h) const {
-	wchar_t buf[512]{};
-	TVITEMW tvi{};
-	tvi.hItem = h;
-	tvi.mask = TVIF_TEXT;
-	tvi.pszText = buf;
-	tvi.cchTextMax = 512;
-	::SendMessageW(m_hTree, TVM_GETITEMW, 0, (LPARAM)&tvi);
-	return buf;
+	return m_tree.GetItemTextW(h);
 }
 
 wstring COutline::ItemPath(HTREEITEM h) const {
 	wstring path = ItemText(h);
-	while( (h = TreeView_GetParent(m_hTree, h)) != nullptr )
+	while( (h = m_tree.GetParent(h)) != nullptr )
 		path = ItemText(h) + L"\n" + path;
 	return path;
 }
@@ -286,29 +271,29 @@ void COutline::saveCollapsed() {
 	set<wstring>& collapsed = m_collapsed[m_hSci];
 	collapsed.clear();
 	for( auto& it : m_headers )
-		if( TreeView_GetChild(m_hTree, it.first) && !(TreeView_GetItemState(m_hTree, it.first, TVIS_EXPANDED) & TVIS_EXPANDED) )
+		if( m_tree.GetChild(it.first) && !m_tree.IsExpanded(it.first) )
 			collapsed.insert(ItemPath(it.first));
 }
 
 void COutline::expandChildren(HTREEITEM h, bool bExpand) {
-	for( HTREEITEM c = TreeView_GetChild(m_hTree, h); c; c = TreeView_GetNextSibling(m_hTree, c) )
-		if( TreeView_GetChild(m_hTree, c) ) {
+	for( HTREEITEM c = m_tree.GetChild(h); c; c = m_tree.GetNext(c) )
+		if( m_tree.GetChild(c) ) {
 			expandChildren(c, bExpand);
-			TreeView_Expand(m_hTree, c, bExpand ? TVE_EXPAND : TVE_COLLAPSE);
+			m_tree.Expand(c, bExpand);
 		}
 }
 
 void COutline::ExpandAll(bool bExpand) {
 	m_bFilling = true;
-	::SendMessage(m_hTree, WM_SETREDRAW, FALSE, 0);
+	m_tree.SetRedraw(false);
 	for( auto& it : m_headers )
-		if( TreeView_GetChild(m_hTree, it.first) )
-			TreeView_Expand(m_hTree, it.first, bExpand ? TVE_EXPAND : TVE_COLLAPSE);
-	::SendMessage(m_hTree, WM_SETREDRAW, TRUE, 0);
-	InvalidateRect(m_hTree, nullptr, TRUE);
+		if( m_tree.GetChild(it.first) )
+			m_tree.Expand(it.first, bExpand);
+	m_tree.SetRedraw(true);
+	m_tree.Invalidate();
 	m_bFilling = false;
-	if( HTREEITEM h = TreeView_GetSelection(m_hTree) )
-		TreeView_EnsureVisible(m_hTree, h);
+	if( HTREEITEM h = m_tree.GetSelection() )
+		m_tree.EnsureVisible(h);
 }
 
 void COutline::SelectLine(CSciWrapper& sci, int line) {
@@ -331,28 +316,18 @@ void COutline::SelectLine(CSciWrapper& sci, int line) {
 		}
 		line = sci.GetFoldParent(line);
 	}
-	for( HTREEITEM p = h ? TreeView_GetParent(m_hTree, h) : nullptr; p; p = TreeView_GetParent(m_hTree, p) )
-		if( !(TreeView_GetItemState(m_hTree, p, TVIS_EXPANDED) & TVIS_EXPANDED) )
+	for( HTREEITEM p = h ? m_tree.GetParent(h) : nullptr; p; p = m_tree.GetParent(p) )
+		if( !m_tree.IsExpanded(p) )
 			h = p; // in a collapsed item: it is selected, it is not expanded
-	if( h == TreeView_GetSelection(m_hTree) )
+	if( h == m_tree.GetSelection() )
 		return;
 	m_bFilling = true; // not a navigation by the user
-	if( h )
-		TreeView_SelectItem(m_hTree, h); // expands the parents and scrolls to it
-	else
-		TreeView_SelectItem(m_hTree, nullptr);
+	m_tree.SelectItem(h); // expands the parents and scrolls to it; nullptr: none
 	m_bFilling = false;
 }
 
 int COutline::GetLine(HTREEITEM h) const {
-	if( !h )
-		return -1;
-	TVITEMW tvi{};
-	tvi.hItem = h;
-	tvi.mask = TVIF_PARAM;
-	if( !::SendMessageW(m_hTree, TVM_GETITEMW, 0, (LPARAM)&tvi) )
-		return -1;
-	return (int)tvi.lParam;
+	return (int)m_tree.GetItemParam(h, -1);
 }
 
 void COutline::SyncFold(CSciWrapper& sci) {
@@ -363,20 +338,20 @@ void COutline::SyncFold(CSciWrapper& sci) {
 	for( auto& it : m_headers ) {
 		HTREEITEM h = it.first;
 		int line = it.second;
-		if( !TreeView_GetChild(m_hTree, h) || !sci.IsFoldHeader(line) )
+		if( !m_tree.GetChild(h) || !sci.IsFoldHeader(line) )
 			continue; // nothing to expand, or the file is changed and the tree is not rebuilt yet
 		bool bExpanded = sci.GetFoldExpanded(line);
-		if( bExpanded == ((TreeView_GetItemState(m_hTree, h, TVIS_EXPANDED) & TVIS_EXPANDED) != 0) )
+		if( bExpanded == m_tree.IsExpanded(h) )
 			continue;
 		if( !bChanged )
-			::SendMessage(m_hTree, WM_SETREDRAW, FALSE, 0);
+			m_tree.SetRedraw(false);
 		bChanged = true;
-		TreeView_Expand(m_hTree, h, bExpanded ? TVE_EXPAND : TVE_COLLAPSE);
+		m_tree.Expand(h, bExpanded);
 	}
 	m_bFilling = false;
 	if( bChanged ) {
-		::SendMessage(m_hTree, WM_SETREDRAW, TRUE, 0);
-		InvalidateRect(m_hTree, nullptr, TRUE);
+		m_tree.SetRedraw(true);
+		m_tree.Invalidate();
 	}
 }
 
@@ -431,9 +406,7 @@ void a2w(const char *sz, wchar_t *wsz, int cchMax) {
 
 void COutline::onGetInfoTip(NMHDR* pNMHdr) const {
 	auto* p = (NMTVGETINFOTIPW*)pNMHdr; // hItem, pszText, cchTextMax: the same in the A and W structures
-	int n = 0;
-	for( HTREEITEM c = TreeView_GetChild(m_hTree, p->hItem); c; c = TreeView_GetNextSibling(m_hTree, c) )
-		n++;
+	int n = m_tree.GetChildCount(p->hItem);
 	if( n <= 0 || !p->pszText || p->cchTextMax <= 0 )
 		return;
 	char buf[64];
@@ -448,27 +421,25 @@ void COutline::onGetInfoTip(NMHDR* pNMHdr) const {
 
 void COutline::InvalidateRow(HTREEITEM h) const {
 	RECT r{};
-	if( h && TreeView_GetItemRect(m_hTree, h, &r, FALSE) ) { // FALSE: the whole line of the item
-		RECT rc;
-		::GetClientRect(m_hTree, &rc);
+	if( h && m_tree.GetItemRect(h, r, false) ) { // the whole line of the item
+		CRect rc = m_tree.GetClientRect();
 		r.left = rc.left;
 		r.right = rc.right;
-		InvalidateRect(m_hTree, &r, FALSE);
+		m_tree.Invalidate(r);
 	}
 }
 
 COLORREF COutline::treeBack() const {
-	COLORREF clr = TreeView_GetBkColor(m_hTree);
+	COLORREF clr = m_tree.GetBkColor();
 	return clr == (COLORREF)-1 ? GetSysColor(COLOR_WINDOW) : clr;
 }
 
 void COutline::PopupPoint(int &x, int &y) const {
 	CRect r;
-	auto h = TreeView_GetSelection(m_hTree);
-	if (!h || !TreeView_GetItemRect(m_hTree, h, &r, TRUE))
+	if (auto h = m_tree.GetSelection(); !h || !m_tree.GetItemRect(h, r, true))
 		r = CRect(0, 0, 0, 0);
-	POINT pt = {r.left, r.bottom};
-	::ClientToScreen(m_hTree, &pt);
+	POINT pt = {.x = r.left, .y = r.bottom};
+	m_tree.ClientToScreen(pt);
 	x = pt.x;
 	y = pt.y;
 }
@@ -479,15 +450,13 @@ void COutline::PopupPoint(int &x, int &y) const {
 void COutline::drawStyled(const NMTVCUSTOMDRAW* pCD, const vector<CRun>& runs) const {
 	auto h = (HTREEITEM)pCD->nmcd.dwItemSpec;
 	CRect r;
-	if( !TreeView_GetItemRect(m_hTree, h, &r, TRUE) )
+	if( !m_tree.GetItemRect(h, r, true) )
 		return;
-	CRect rc;
-	::GetClientRect(m_hTree, &rc);
-	r.right = rc.right; // a bold run is wider than the text of the tree
+	r.right = m_tree.GetClientRect().right; // a bold run is wider than the text of the tree
 	bool bSel = isSelected(h);
-	bool bFocus = ::GetFocus() == m_hTree;
+	bool bFocus = m_tree.hasFocus();
 	COLORREF clrBack = treeBack(); // the selection is only behind the text, not the whole row
-	COLORREF clrText = TreeView_GetTextColor(m_hTree);
+	COLORREF clrText = m_tree.GetTextColor();
 	if( clrText == (COLORREF)-1 )
 		clrText = GetSysColor(COLOR_WINDOWTEXT);
 	COLORREF clrSelBack = g_theme.selBack(bFocus);

@@ -342,11 +342,11 @@ public:
         return ::GetParent(m_hWnd);
     }
 
-    LRESULT SendMessage(UINT msg, WPARAM wPrm = 0, LPARAM lPrm = 0) {
+    LRESULT SendMessage(UINT msg, WPARAM wPrm = 0, LPARAM lPrm = 0) const {
         return ::SendMessageA(m_hWnd, msg, wPrm, lPrm);
     }
 
-    LRESULT SendMessageW(UINT msg, WPARAM wPrm = 0, LPARAM lPrm = 0) {
+    LRESULT SendMessageW(UINT msg, WPARAM wPrm = 0, LPARAM lPrm = 0) const {
         return ::SendMessageW(m_hWnd, msg, wPrm, lPrm);
     }
 
@@ -362,11 +362,11 @@ public:
         return ::MessageBoxA(m_hWnd, text.c_str(), title.c_str(), uType);
     }
 
-    DWORD GetStyle() {
+    DWORD GetStyle() const {
         return (DWORD) ::GetWindowLong(m_hWnd, GWL_STYLE);
     }
 
-    DWORD GetStyleEx() {
+    DWORD GetStyleEx() const {
         return (DWORD) ::GetWindowLong(m_hWnd, GWL_EXSTYLE);
     }
 
@@ -390,11 +390,11 @@ public:
         return ::IsWindowEnabled(m_hWnd) != 0;
     }
 
-    void SetVisible(bool b) {
+    void SetVisible(bool b) const {
         ::ShowWindow(m_hWnd, b ? SW_SHOW : SW_HIDE);
     }
 
-    bool IsVisible() {
+    bool IsVisible() const {
         return ::IsWindowVisible(m_hWnd) != 0;
     }
 
@@ -424,7 +424,7 @@ public:
         return (HFONT) SendMessage(WM_GETFONT);
     }
 
-    void SetFont(HFONT hFont) {
+    void SetFont(HFONT hFont) const {
         SendMessage(WM_SETFONT, (WPARAM) hFont);
     }
 
@@ -436,8 +436,20 @@ public:
         SendMessage(WM_SETICON, ICON_SMALL, (LPARAM) hIco);
     }
 
-    void Invalidate() {
-        ::InvalidateRect(m_hWnd, nullptr, TRUE);
+    void Invalidate(bool bErase = true) const {
+        ::InvalidateRect(m_hWnd, nullptr, bErase);
+    }
+
+    void Invalidate(const RECT &r, bool bErase = false) const {
+        ::InvalidateRect(m_hWnd, &r, bErase);
+    }
+
+    void SetRedraw(bool b) const {
+        SendMessage(WM_SETREDRAW, b ? TRUE : FALSE);
+    }
+
+    bool hasFocus() const {
+        return m_hWnd && ::GetFocus() == m_hWnd;
     }
 
     CRect GetRect() {
@@ -446,7 +458,7 @@ public:
         return r;
     }
 
-    CRect GetClientRect() {
+    CRect GetClientRect() const {
         CRect r;
         ::GetClientRect(m_hWnd, &r);
         return r;
@@ -460,11 +472,11 @@ public:
         return GetRect().height();
     }
 
-    void ClientToScreen(CPoint &pt) {
+    void ClientToScreen(POINT &pt) const {
         ::ClientToScreen(m_hWnd, &pt);
     }
 
-    void ScreenToClient(CPoint &pt) {
+    void ScreenToClient(POINT &pt) const {
         ::ScreenToClient(m_hWnd, &pt);
     }
 
@@ -476,15 +488,15 @@ public:
         ::BringWindowToTop(m_hWnd);
     }
 
-    void Move(int x, int y, int w, int h) {
+    void Move(int x, int y, int w, int h) const {
         ::MoveWindow(m_hWnd, x, y, w, h, TRUE);
     }
 
-    void Move(const CRect &r) {
+    void Move(const CRect &r) const {
         ::MoveWindow(m_hWnd, r.left, r.top, r.width(), r.height(), TRUE);
     }
 
-    void SetFocus() {
+    void SetFocus() const {
         ::SetFocus(m_hWnd);
     }
 
@@ -748,60 +760,134 @@ class CTreeCtrl : public CWindow {
 public:
     bool Create(HWND hParent, DWORD dwStyleAdd = 0);
 
+    bool CreateEx(HWND hParent, DWORD dwStyle, DWORD dwStyleEx = 0);
+
     HTREEITEM InsertItem(HTREEITEM hParent, const char *sz, void *data = nullptr);
 
-    bool DeleteItem(HTREEITEM hItem) {
+    // hAfter: the previous sibling (fast) or TVI_FIRST/TVI_LAST/TVI_SORT
+    HTREEITEM InsertItem(HTREEITEM hParent, HTREEITEM hAfter, const std::wstring &ws, LPARAM lParam) const;
+
+    bool DeleteItem(HTREEITEM hItem) const {
         return TreeView_DeleteItem(m_hWnd, hItem) != 0;
     }
 
-    void *GetItemData(HTREEITEM hItem);
+    void *GetItemData(HTREEITEM hItem) const {
+        return (void *) GetItemParam(hItem);
+    }
 
-    void DeleteAllItems() {
+    LPARAM GetItemParam(HTREEITEM hItem, LPARAM def = 0) const;
+
+    std::wstring GetItemTextW(HTREEITEM hItem, int cchMax = 512) const;
+
+    void DeleteAllItems() const {
         TreeView_DeleteAllItems(m_hWnd);
     }
 
-    void Expand(HTREEITEM hItem) {
-        TreeView_Expand(m_hWnd, hItem, TVE_EXPAND);
+    void Expand(HTREEITEM hItem, bool bExpand = true) const {
+        TreeView_Expand(m_hWnd, hItem, bExpand ? TVE_EXPAND : TVE_COLLAPSE);
     }
 
-    void Collapse(HTREEITEM hItem) {
+    void Collapse(HTREEITEM hItem) const {
         TreeView_Expand(m_hWnd, hItem, TVE_COLLAPSE);
     }
 
-    void Toggle(HTREEITEM hItem) {
+    void Toggle(HTREEITEM hItem) const {
         TreeView_Expand(m_hWnd, hItem, TVE_TOGGLE);
     }
 
-    HTREEITEM GetRoot() {
+    bool IsExpanded(HTREEITEM hItem) const {
+        return (TreeView_GetItemState(m_hWnd, hItem, TVIS_EXPANDED) & TVIS_EXPANDED) != 0;
+    }
+
+    HTREEITEM GetRoot() const {
         return TreeView_GetRoot(m_hWnd);
     }
 
-    int GetCount() {
-        return TreeView_GetCount(m_hWnd);
+    int GetCount() const {
+        return (int) TreeView_GetCount(m_hWnd);
     }
 
-    HTREEITEM GetParent(HTREEITEM hItem) {
+    HTREEITEM GetParent(HTREEITEM hItem) const {
         return TreeView_GetParent(m_hWnd, hItem);
     }
 
-    HTREEITEM GetSelection() {
+    HTREEITEM GetSelection() const {
         return TreeView_GetSelection(m_hWnd);
     }
 
-    void SelectItem(HTREEITEM hItem) {
+    bool IsSelected(HTREEITEM hItem) const {
+        return hItem && hItem == GetSelection();
+    }
+
+    void SelectItem(HTREEITEM hItem) const { // also expands the parents and scrolls to it; nullptr: none
         TreeView_SelectItem(m_hWnd, hItem);
     }
 
-    HTREEITEM GetChild(HTREEITEM hItem) {
+    void EnsureVisible(HTREEITEM hItem) const {
+        TreeView_EnsureVisible(m_hWnd, hItem);
+    }
+
+    HTREEITEM GetChild(HTREEITEM hItem) const {
         return TreeView_GetChild(m_hWnd, hItem);
     }
 
-    HTREEITEM GetNext(HTREEITEM hItem) {
+    int GetChildCount(HTREEITEM hItem) const {
+        int n = 0;
+        for (HTREEITEM c = GetChild(hItem); c; c = GetNext(c))
+            n++;
+        return n;
+    }
+
+    HTREEITEM GetNext(HTREEITEM hItem) const {
         return TreeView_GetNextSibling(m_hWnd, hItem);
     }
 
-    HTREEITEM GetPrev(HTREEITEM hItem) {
+    HTREEITEM GetPrev(HTREEITEM hItem) const {
         return TreeView_GetPrevSibling(m_hWnd, hItem);
+    }
+
+    // bTextOnly: the text of the item, else the whole line
+    bool GetItemRect(HTREEITEM hItem, RECT &r, bool bTextOnly) const {
+        return TreeView_GetItemRect(m_hWnd, hItem, &r, bTextOnly ? TRUE : FALSE) != 0;
+    }
+
+    HTREEITEM HitTest(POINT pt, UINT *pFlags = nullptr) const {
+        TVHITTESTINFO hti{};
+        hti.pt = pt;
+        HTREEITEM h = TreeView_HitTest(m_hWnd, &hti);
+        if (pFlags) *pFlags = hti.flags;
+        return h;
+    }
+
+    // the item under the mouse cursor, only on its icon/text (TVHT_ONITEM), else nullptr
+    HTREEITEM HitTestCursor() const {
+        POINT pt;
+        ::GetCursorPos(&pt);
+        ScreenToClient(pt);
+        UINT flags = 0;
+        HTREEITEM h = HitTest(pt, &flags);
+        return h && (flags & TVHT_ONITEM) ? h : nullptr;
+    }
+
+    // (COLORREF)-1 / CLR_DEFAULT: the system colors
+    void SetBkColor(COLORREF clr) const {
+        TreeView_SetBkColor(m_hWnd, clr);
+    }
+
+    COLORREF GetBkColor() const {
+        return TreeView_GetBkColor(m_hWnd);
+    }
+
+    void SetTextColor(COLORREF clr) const {
+        TreeView_SetTextColor(m_hWnd, clr);
+    }
+
+    COLORREF GetTextColor() const {
+        return TreeView_GetTextColor(m_hWnd);
+    }
+
+    void SetLineColor(COLORREF clr) const {
+        TreeView_SetLineColor(m_hWnd, clr);
     }
 };
 
@@ -810,6 +896,8 @@ public:
 class CListCtrl : public CWindow {
 public:
     bool Create(HWND hParent, DWORD dwStyleAdd = 0);
+
+    bool CreateEx(HWND hParent, DWORD dwStyle, DWORD dwStyleEx = 0);
 
     int InsertItem(int idx, const char *sz = "", void *data = nullptr, int img = -1);
 
@@ -839,65 +927,154 @@ public:
         return InsertItem(GetItemCount(), s, data, img);
     }
 
-    void DeleteItem(int idx) {
+    void DeleteItem(int idx) const {
         ListView_DeleteItem(m_hWnd, idx);
     }
 
-    void DeleteAllItems() {
+    void DeleteAllItems() const {
         ListView_DeleteAllItems(m_hWnd);
     }
 
-    void SetImageList(HIMAGELIST hIL, int iImgListType = LVSIL_SMALL) {
-        ListView_SetImageList(m_hWnd, hIL, LVSIL_SMALL);
+    // LVS_OWNERDATA: the count of the virtual items; flags: LVSICF_NOSCROLL, LVSICF_NOINVALIDATEALL
+    void SetItemCountEx(int cnt, DWORD flags = 0) const {
+        ListView_SetItemCountEx(m_hWnd, cnt, flags);
     }
 
-    int GetItemCount() {
+    void SetImageList(HIMAGELIST hIL, int iImgListType = LVSIL_SMALL) const {
+        ListView_SetImageList(m_hWnd, hIL, iImgListType);
+    }
+
+    int GetItemCount() const {
         return ListView_GetItemCount(m_hWnd);
     }
 
-    int GetColumnCount() {
-        return (int) ::SendMessage(ListView_GetHeader(m_hWnd), HDM_GETITEMCOUNT, 0, 0);
+    DWORD GetExtendedStyle() const {
+        return ListView_GetExtendedListViewStyle(m_hWnd);
+    }
+
+    void SetExtendedStyle(DWORD dwExStyle) const {
+        ListView_SetExtendedListViewStyle(m_hWnd, dwExStyle);
+    }
+
+    void SetUnicodeFormat(bool b = true) const { // LVN_GETDISPINFOW etc., whatever the parent wants
+        SendMessage(CCM_SETUNICODEFORMAT, b ? TRUE : FALSE);
+    }
+
+    void HideFocusRect() const { // no focus rectangle of the row
+        SendMessage(WM_CHANGEUISTATE, MAKEWPARAM(UIS_SET, UISF_HIDEFOCUS));
+    }
+
+    HWND GetHeader() const {
+        return ListView_GetHeader(m_hWnd);
+    }
+
+    // columns
+
+    int GetColumnCount() const {
+        return (int) ::SendMessage(GetHeader(), HDM_GETITEMCOUNT, 0, 0);
     }
 
     void InsertColumn(int idx, const char *szName, int width, bool bCenter = false);
+
+    // the sub item is idx; wsName nullptr: no text
+    void InsertColumnW(int idx, LPCWSTR wsName, int width) const;
+
+    void SetColumnTextW(int idx, LPCWSTR wsName) const;
+
+    bool DeleteColumn(int idx) const {
+        return ListView_DeleteColumn(m_hWnd, idx) != 0;
+    }
+
+    void DeleteAllColumns() const {
+        while (DeleteColumn(0))
+            ;
+    }
 
     void AddColumn(const char *szName, int width = -1, bool bCenter = false) {
         InsertColumn(GetColumnCount(), szName, width, bCenter);
     }
 
-    int GetColumnWidth(int idx) {
+    int GetColumnWidth(int idx) const {
         return ListView_GetColumnWidth(m_hWnd, idx);
     }
 
-    void SetColumnWidth(int idx, int w) {
+    void SetColumnWidth(int idx, int w) const {
         ListView_SetColumnWidth(m_hWnd, idx, w);
     }
 
-    void SetItemImage(int idx, int image) {
-        LVITEM lvi = {0};
+    // the sub items by the display order (the columns can be dragged)
+    bool GetColumnOrder(int cnt, int *order) const {
+        return ListView_GetColumnOrderArray(m_hWnd, cnt, order) != 0;
+    }
+
+    int GetStringWidth(const std::string &s) const {
+        return (int) SendMessage(LVM_GETSTRINGWIDTHA, 0, (LPARAM) s.c_str());
+    }
+
+    int GetStringWidth(const std::wstring &ws) const {
+        return (int) SendMessageW(LVM_GETSTRINGWIDTHW, 0, (LPARAM) ws.c_str());
+    }
+
+    // items
+
+    void SetItemImage(int idx, int image) const {
+        LVITEM lvi{};
         lvi.iItem = idx;
         lvi.iImage = image;
         lvi.mask = LVIF_IMAGE;
         ListView_SetItem(m_hWnd, &lvi);
     }
 
-    void SetItemState(int idx, UINT state, UINT mask) {
+    // idx -1: all the items
+    void SetItemState(int idx, UINT state, UINT mask) const {
         ListView_SetItemState(m_hWnd, idx, state, mask);
     }
 
-    UINT GetItemState(int idx, UINT mask) {
+    UINT GetItemState(int idx, UINT mask) const {
         return ListView_GetItemState(m_hWnd, idx, mask);
     }
 
-    void SelectItem(int idx) {
+    bool IsSelected(int idx) const {
+        return (GetItemState(idx, LVIS_SELECTED) & LVIS_SELECTED) != 0;
+    }
+
+    void SelectItem(int idx) const {
         SetItemState(idx, SELECTED_FOCUSED, SELECTED_FOCUSED);
     }
 
-    void UnselectItem(int idx) {
+    void UnselectItem(int idx) const {
         SetItemState(idx, 0, SELECTED_FOCUSED);
     }
 
-    int GetSelectedItem() {
+    void ClearSelection() const {
+        UnselectItem(-1);
+    }
+
+    void SelectAll() const {
+        SetItemState(-1, LVIS_SELECTED, LVIS_SELECTED);
+    }
+
+    // the only selected and focused item, also the anchor of Shift+click; not scrolled into view
+    void SelectSingle(int idx) const {
+        ClearSelection();
+        SelectItem(idx);
+        SetSelectionMark(idx);
+    }
+
+    void SetSelectionMark(int idx) const {
+        ListView_SetSelectionMark(m_hWnd, idx);
+    }
+
+    // flags: LVNI_SELECTED, LVNI_FOCUSED...; start -1: from the first item
+    int GetNextItem(int start, UINT flags) const {
+        return ListView_GetNextItem(m_hWnd, start, flags);
+    }
+
+    int GetFocusedItem() const {
+        return GetNextItem(-1, LVNI_FOCUSED);
+    }
+
+    int GetSelectedItem() const {
         int cnt = GetItemCount();
         for (int i = 0; i < cnt; i++)
             if (GetItemState(i, SELECTED_FOCUSED) == SELECTED_FOCUSED)
@@ -905,127 +1082,168 @@ public:
         return -1;
     }
 
-    std::vector<int> GetSelectedItems() {
+    std::vector<int> GetSelectedItems() const {
         std::vector<int> v;
-        int cnt = GetItemCount();
-        for (int i = 0; i < cnt; i++)
-            if (GetItemState(i, LVIS_SELECTED) == LVIS_SELECTED)
-                v.push_back(i);
+        for (int i = GetNextItem(-1, LVNI_SELECTED); i >= 0; i = GetNextItem(i, LVNI_SELECTED))
+            v.push_back(i);
         return v;
     }
 
-    int GetSelectedCount() {
-        return ListView_GetSelectedCount(m_hWnd);
+    int GetSelectedCount() const {
+        return (int) ListView_GetSelectedCount(m_hWnd);
     }
 
-    LPARAM GetItemParam(int idx) {
-        LVITEM lvi;
+    LPARAM GetItemParam(int idx) const {
+        LVITEM lvi{};
         lvi.iItem = idx;
         lvi.mask = LVIF_PARAM;
         ListView_GetItem(m_hWnd, &lvi);
         return lvi.lParam;
     }
 
-    void SetItemParam(int idx, LPARAM lp) {
-        LVITEM lvi;
+    void SetItemParam(int idx, LPARAM lp) const {
+        LVITEM lvi{};
         lvi.iItem = idx;
         lvi.mask = LVIF_PARAM;
         lvi.lParam = lp;
         ListView_SetItem(m_hWnd, &lvi);
     }
 
-    void SetBkColor(COLORREF clr) {
+    // colors
+
+    void SetBkColor(COLORREF clr) const {
         ListView_SetBkColor(m_hWnd, clr);
     }
 
-    void SetTextBkcolor(COLORREF clr) {
+    void SetTextBkColor(COLORREF clr) const {
         ListView_SetTextBkColor(m_hWnd, clr);
     }
 
-    void SetItemText(int idx, const std::string &s) {
+    void SetTextColor(COLORREF clr) const {
+        ListView_SetTextColor(m_hWnd, clr);
+    }
+
+    void SetColors(COLORREF clrBack, COLORREF clrText) const { // the list and the text background are the same
+        SetBkColor(clrBack);
+        SetTextBkColor(clrBack);
+        SetTextColor(clrText);
+    }
+
+    // texts
+
+    void SetItemText(int idx, const std::string &s) const {
         SetSubItemText(idx, 0, s);
     }
 
-    void SetItemText(int idx, const std::wstring &ws) {
+    void SetItemText(int idx, const std::wstring &ws) const {
         SetSubItemText(idx, 0, ws);
     }
 
-    void SetSubItemText(int idx, int subIdx, const std::string &s) {
+    void SetSubItemText(int idx, int subIdx, const std::string &s) const {
         LVITEMA lvi{};
         lvi.iSubItem = subIdx;
         lvi.pszText = (char *) s.c_str();
         SendMessage(LVM_SETITEMTEXTA, (WPARAM) idx, (LPARAM) &lvi);
     }
 
-    void SetSubItemText(int idx, int subIdx, const std::wstring &ws) {
+    void SetSubItemText(int idx, int subIdx, const std::wstring &ws) const {
         LVITEMW lvi{};
         lvi.iSubItem = subIdx;
         lvi.pszText = (wchar_t *) ws.c_str();
-        SendMessage(LVM_SETITEMTEXTW, (WPARAM) idx, (LPARAM) &lvi);
+        SendMessageW(LVM_SETITEMTEXTW, (WPARAM) idx, (LPARAM) &lvi);
     }
 
-    std::string GetItemText(int idx) {
+    std::string GetItemText(int idx) const {
         return GetSubItemText(idx, 0);
     }
 
-    std::string GetSubItemText(int idx, int subIdx) {
+    std::string GetSubItemText(int idx, int subIdx) const {
         strbuf sBuf(MAX_PATH);
         LVITEMA lvi{};
         lvi.iSubItem = subIdx;
         lvi.pszText = sBuf.buf();
         lvi.cchTextMax = sBuf.size();
-        int len = SendMessage(LVM_GETITEMTEXTA, (WPARAM) idx, (LPARAM) &lvi);
+        int len = (int) SendMessage(LVM_GETITEMTEXTA, (WPARAM) idx, (LPARAM) &lvi);
         return sBuf.str(len); // ?
     }
 
-    std::wstring GetItemTextW(int idx) {
+    std::wstring GetItemTextW(int idx) const {
         return GetSubItemTextW(idx, 0);
     }
 
-    std::wstring GetSubItemTextW(int idx, int subIdx) {
+    std::wstring GetSubItemTextW(int idx, int subIdx) const {
         wstrbuf sBuf(MAX_PATH);
         LVITEMW lvi{};
         lvi.iSubItem = subIdx;
         lvi.pszText = sBuf.buf();
         lvi.cchTextMax = sBuf.size();
-        int len = SendMessage(LVM_GETITEMTEXTW, (WPARAM) idx, (LPARAM) &lvi);
+        int len = (int) SendMessageW(LVM_GETITEMTEXTW, (WPARAM) idx, (LPARAM) &lvi);
         return sBuf.str(len); // ?
     }
 
-    void EnsureVisible(int idx, bool bPartialOK = true) {
+    // the view
+
+    void EnsureVisible(int idx, bool bPartialOK = true) const {
         ListView_EnsureVisible(m_hWnd, idx, bPartialOK);
     }
 
-    int getItemIndexAt(const CPoint &pt) {
-        LVHITTESTINFO hti = {0};
-        hti.pt = pt;
-        //hti.flags = LVHT_ONITEM;
+    int GetTopIndex() const {
+        return ListView_GetTopIndex(m_hWnd);
+    }
+
+    void Scroll(int dx, int dy) const {
+        ListView_Scroll(m_hWnd, dx, dy);
+    }
+
+    // code: LVIR_BOUNDS, LVIR_ICON, LVIR_LABEL, LVIR_SELECTBOUNDS
+    bool GetItemRect(int idx, RECT &r, int code = LVIR_BOUNDS) const {
+        return ListView_GetItemRect(m_hWnd, idx, &r, code) != 0;
+    }
+
+    // the sub item 0 with LVIR_BOUNDS: the whole row
+    bool GetSubItemRect(int idx, int subIdx, RECT &r, int code = LVIR_BOUNDS) const {
+        return ListView_GetSubItemRect(m_hWnd, idx, subIdx, code, &r) != 0;
+    }
+
+    // hti.pt in; the item or -1
+    int HitTest(LVHITTESTINFO &hti) const {
         return ListView_HitTest(m_hWnd, &hti);
     }
 
-    int getItemIndexAtCursor() {
+    // hti.pt in; hti.iItem, hti.iSubItem out; the item or -1
+    int SubItemHitTest(LVHITTESTINFO &hti) const {
+        return ListView_SubItemHitTest(m_hWnd, &hti);
+    }
+
+    int getItemIndexAt(const CPoint &pt) const {
+        LVHITTESTINFO hti{};
+        hti.pt = pt;
+        return HitTest(hti);
+    }
+
+    int getItemIndexAtCursor() const {
         CPoint pt = GetCursorPos();
         ScreenToClient(pt);
         return getItemIndexAt(pt);
     }
 
-    void SetFullRowSelect() {
+    void SetFullRowSelect() const {
         ListView_SetExtendedListViewStyleEx(m_hWnd, LVS_EX_FULLROWSELECT, LVS_EX_FULLROWSELECT);
     }
 
-    void SetCheckboxes() {
+    void SetCheckboxes() const {
         ListView_SetExtendedListViewStyleEx(m_hWnd, LVS_EX_CHECKBOXES, LVS_EX_CHECKBOXES);
     }
 
-    void SetGridLines() {
+    void SetGridLines() const {
         ListView_SetExtendedListViewStyleEx(m_hWnd, LVS_EX_GRIDLINES, LVS_EX_GRIDLINES);
-    };
+    }
 
-    void SetCheckState(int idx, bool b) {
+    void SetCheckState(int idx, bool b) const {
         ListView_SetCheckState(m_hWnd, idx, b ? TRUE : FALSE);
     }
 
-    bool GetCheckState(int idx) {
+    bool GetCheckState(int idx) const {
         return ListView_GetCheckState(m_hWnd, idx) == TRUE;
     }
 };

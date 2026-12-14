@@ -22,7 +22,7 @@
 #include "lexJS.h"
 #include "lexCSS.h"
 #include "stylesXHTML.h"
-#include "lexIniDg.h"
+#include "lexDgIni.h"
 #include <regex>
 #include "sciIterator.h"
 #include "theme.h"

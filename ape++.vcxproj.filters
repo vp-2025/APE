@@ -248,9 +248,6 @@
     <ClInclude Include="lexBase\lexCSS.h">
       <Filter>lexBase</Filter>
     </ClInclude>
-    <ClInclude Include="lexBase\lexIniDg.h">
-      <Filter>lexBase</Filter>
-    </ClInclude>
     <ClInclude Include="lexBase\lexers.h">
       <Filter>lexBase</Filter>
     </ClInclude>
@@ -291,6 +288,9 @@
       <Filter>Lib</Filter>
     </ClInclude>
     <ClInclude Include="apeVersion.h" />
+    <ClInclude Include="lexBase\lexDgIni.h">
+      <Filter>lexBase</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ape++.cpp">
@@ -587,9 +587,6 @@
     <ClCompile Include="lexBase\lexCSS.cpp">
       <Filter>lexBase</Filter>
     </ClCompile>
-    <ClCompile Include="lexBase\lexIniDg.cpp">
-      <Filter>lexBase</Filter>
-    </ClCompile>
     <ClCompile Include="lexBase\lexers.cpp">
       <Filter>lexBase</Filter>
     </ClCompile>
@@ -625,6 +622,9 @@
     </ClCompile>
     <ClCompile Include="lib\testLib.cpp">
       <Filter>Lib</Filter>
+    </ClCompile>
+    <ClCompile Include="lexBase\lexDgIni.cpp">
+      <Filter>lexBase</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

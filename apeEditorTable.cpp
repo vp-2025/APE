@@ -82,7 +82,7 @@ void CEditor::FillTable() {
 }
 
 LRESULT CEditor::onNotificationTable( NMHDR* pNMHdr ) {
-	HWND hList = m_table.hWnd();
+	const CListCtrl& list = m_table.list();
 	switch( pNMHdr->code ) {
 	case LVN_GETDISPINFOW:
 		m_table.onGetDispInfo( (NMLVDISPINFOW*)pNMHdr );
@@ -101,10 +101,10 @@ LRESULT CEditor::onNotificationTable( NMHDR* pNMHdr ) {
 				break;
 			LVHITTESTINFO hti{};
 			hti.pt = ((NMITEMACTIVATE*)pNMHdr)->ptAction;
-			if( ListView_SubItemHitTest(hList, &hti)<0 || hti.iItem<0 )
+			if( list.SubItemHitTest(hti)<0 || hti.iItem<0 )
 				break;
 			// Ctrl+click toggles the selection: the clicked row stays selected
-			ListView_SetItemState( hList, hti.iItem, LVIS_SELECTED|LVIS_FOCUSED, LVIS_SELECTED|LVIS_FOCUSED );
+			list.SelectItem( hti.iItem );
 			onTableGoto( m_table.LineOfItem(hti.iItem), hti.iSubItem-1, bDbl ); // the item -> the line; iSubItem: the list column, also if the columns are reordered; 0: the line number -> the line
 		}
 		return TRUE;

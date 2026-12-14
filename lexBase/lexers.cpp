@@ -3,7 +3,7 @@
 #include "fileMask.h"
 
 #include "lexBase.h"
-#include "lexIniDg.h"
+#include "lexDgIni.h"
 #include "myLexers.h"
 
 #undef	yyFlexLexerOnce

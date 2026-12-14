@@ -79,7 +79,7 @@ void CEditor::SyncOutline() {
 }
 
 LRESULT CEditor::onNotificationOutline( NMHDR* pNMHdr ) {
-	HWND hTree = m_outline.hWnd();
+	const CTreeCtrl& tree = m_outline.tree();
 	switch( pNMHdr->code ) {
 	case TVN_SELCHANGEDA:
 	case TVN_SELCHANGEDW: // arrows or click: the line is selected, the focus stays in the outline
@@ -115,30 +115,22 @@ LRESULT CEditor::onNotificationOutline( NMHDR* pNMHdr ) {
 			bool bCtrl = (::GetKeyState(VK_CONTROL) & 0x8000) != 0;
 			if( !bCtrl && !m_outline.m_bSelectLine )
 				break;
-			TVHITTESTINFO hti{};
-			::GetCursorPos( &hti.pt );
-			::ScreenToClient( hTree, &hti.pt );
-			auto h = TreeView_HitTest( hTree, &hti );
-			if( !h || !(hti.flags & TVHT_ONITEM) )
+			HTREEITEM h = tree.HitTestCursor();
+			if( !h )
 				break;
 			if( bCtrl ) {
-				if( h!=TreeView_GetSelection(hTree) )
-					TreeView_SelectItem( hTree, h );
+				if( !tree.IsSelected(h) )
+					tree.SelectItem( h );
 				onOutlineGoto( false );
 				return TRUE;
 			}
-			if( h==TreeView_GetSelection(hTree) )
+			if( tree.IsSelected(h) )
 				onOutlineGoto( false );
 		}
 		break;
 	case NM_DBLCLK: // the line is selected in the editor, the focus goes there; the item is not expanded/collapsed
-		{
-			TVHITTESTINFO hti{};
-			::GetCursorPos( &hti.pt );
-			::ScreenToClient( hTree, &hti.pt );
-			if( !TreeView_HitTest(hTree, &hti) || !(hti.flags & TVHT_ONITEM) )
-				break;
-		}
+		if( !tree.HitTestCursor() )
+			break;
 		onOutlineGoto( true );
 		return TRUE;
 	case NM_RETURN:
@@ -175,9 +167,8 @@ void CEditor::onOutlineGoto( bool bFocus ) {
 }
 
 void CEditor::onPopupOutline( int x, int y ) {
-	HWND hTree = m_outline.hWnd();
 	if (x == -1 && y == -1) m_outline.PopupPoint(x, y); // from the keyboard: under the selected item
-	bool bItems = TreeView_GetCount( hTree )>0;
+	bool bItems = m_outline.tree().GetCount()>0;
 	CMenu popup;
 	popup.Create(true);
 //	popup.Append( ID_VIEW_OUTLINE_SELECTLINE, tr(L"Select Line on Navigate") ); todo

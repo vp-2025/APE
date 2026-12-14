@@ -69,7 +69,7 @@ struct CResultsLook : CStyleFonts {
 };
 
 class CFindResults {
-	HWND m_hList{};
+	CListCtrl m_list;
 	const CResultsLook* m_pLook{};
 	vector<CFindFile> m_files;
 	vector<CFindResult> m_results;
@@ -108,8 +108,8 @@ public:
 
 	~CFindResults() { Destroy(); }
 	void Create(HWND hParent, const CResultsLook* pLook);
-	void Destroy() { if( m_hList ) ::DestroyWindow(m_hList); m_hList = nullptr; }
-	HWND hWnd() const { return m_hList; }
+	void Destroy() { m_list.Destroy(); }
+	HWND hWnd() const { return m_list.hWnd(); }
 	bool isEmpty() const { return m_results.empty(); }
 	void applyTheme() const;
 	void SetupStyles(); // the styles of the opened editors are read again (Colors, theme), redrawn
@@ -135,7 +135,7 @@ public:
 	void onSciClosed(HWND hSci); // the tab is closed, its file is opened again by the next goto
 	const CFindFile& FileOf(const CFindResult& res) const { return m_files[res.iFile]; }
 
-	int curRow() const { return m_hList ? ListView_GetNextItem(m_hList, -1, LVNI_FOCUSED) : -1; }
+	int curRow() const { return m_list.hWnd() ? m_list.GetFocusedItem() : -1; }
 	// result of the focused row, or nullptr; iMatch is the clicked match or the first one
 	const CFindResult* GetCurResult(int& iMatch);
 	// focuses the next/prev result row (expands its file); false if there is none
@@ -153,7 +153,7 @@ public:
 	bool hasFolding() const { return m_bHeaders; }
 
 	// the selected rows as text
-	bool hasSel() const { return m_hList && ListView_GetSelectedCount(m_hList) > 0; }
+	bool hasSel() const { return m_list.hWnd() && m_list.GetSelectedCount() > 0; }
 	void Copy();
 	void SelectAll();
 

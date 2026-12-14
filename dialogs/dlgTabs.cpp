@@ -14,9 +14,7 @@ bool CTabListView::Create(HWND hParent) {
     SetWindowLongPtr(m_hWnd, GWLP_USERDATA, (LONG_PTR) this);
     defWndProc = (WNDPROC) ::SetWindowLongPtr(m_hWnd, GWLP_WNDPROC, (LONG_PTR) CTabListView::WndProcStatic);
 
-    auto exStyle = ListView_GetExtendedListViewStyle(m_hWnd);
-    exStyle |= LVS_EX_FULLROWSELECT;
-    ListView_SetExtendedListViewStyle(m_hWnd, exStyle);
+    SetFullRowSelect();
 
     return true;
 }
@@ -94,12 +92,12 @@ void CTabsDlg::onInit() {
         if( tab.sci.isModified() )
 			sFile << " *";
         list.InsertItem(list.GetItemCount(), utf2w(sFile).c_str(), nullptr, m_ilTabs.getFileTypeIndex(tab.sFile));
-        maxwidth = max(maxwidth, ListView_GetStringWidth(list.hWnd(), utf2a(sFile).c_str())+20);
+        maxwidth = max(maxwidth, list.GetStringWidth(utf2a(sFile))+20);
     }
     list.SelectItem(iTab);
 
     CRect rIco;
-    ListView_GetItemRect(list.hWnd(), 0, &rIco, LVIR_ICON);
+    list.GetItemRect(0, rIco, LVIR_ICON);
     int offs = 8;
     CRect r;
     r.setWidth(30 + rIco.width() + maxwidth + offs * 2);
