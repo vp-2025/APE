@@ -39,9 +39,7 @@ inline std::string GetWindowTextStr(HWND hWnd) {
     return sBuf.str(len); // len without ending zero
 }
 
-inline void SetWindowTextStr(HWND hWnd, const std::string &s) {
-    SetWindowTextA(hWnd, s.c_str());
-}
+inline void SetWindowTextStr(HWND hWnd, const std::string &s) { SetWindowTextA(hWnd, s.c_str()); }
 
 inline std::wstring GetWindowTextStrW(HWND hWnd) {
     int len = GetWindowTextLengthW(hWnd);
@@ -50,9 +48,7 @@ inline std::wstring GetWindowTextStrW(HWND hWnd) {
     return sBuf.str(len); // len without ending zero
 }
 
-inline void SetWindowTextStr(HWND hWnd, const std::wstring &ws) {
-    SetWindowTextW(hWnd, ws.c_str());
-}
+inline void SetWindowTextStr(HWND hWnd, const std::wstring &ws) { SetWindowTextW(hWnd, ws.c_str()); }
 
 inline std::string GetMenuText(HMENU hMenu, int cmd, int flags) {
     int len = GetMenuStringA(hMenu, cmd, nullptr, 0, flags);
@@ -82,62 +78,42 @@ public:
         m_dpiScale = (float) ::GetDeviceCaps(hdc, LOGPIXELSX) / 96.0f;
         ::DeleteDC(hdc);
     }
-    [[nodiscard]] int scale(int px) const {
-        return (int) ceil((float)px * m_dpiScale);
-    }
+    [[nodiscard]] int scale(int px) const { return (int) ceil((float)px * m_dpiScale); }
 };
 extern CScaleDPI g_dpi;
 
-inline std::string itoa(int i) {
-    return std::to_string(i);
-}
+inline std::string itoa(int i) { return std::to_string(i); }
 
 /////////////////////////////////////////////////////////////////////
 // base classes
 /////////////////////////////////////////////////////////////////////
 
 struct CPoint : public POINT {
-    CPoint() {
-        x = y = 0;
-    }
+    CPoint() { x = y = 0; }
 
     CPoint(int x1, int y1) {
         x = x1;
         y = y1;
     }
 
-    bool operator==(const CPoint &pt) {
-        return x == pt.x && y == pt.y;
-    }
-
-    bool operator!=(const CPoint &pt) {
-        return !(*this == pt);
-    }
+    bool operator==(const CPoint &pt) const { return x == pt.x && y == pt.y; }
+    bool operator!=(const CPoint &pt) const { return !(*this == pt); }
 };
 
 struct CSize : public SIZE {
-    CSize() {
-        cx = cy = 0;
-    }
+    CSize() { cx = cy = 0; }
 
     CSize(int cx1, int cy1) {
         cx = cx1;
         cy = cy1;
     }
 
-    bool operator==(const CSize &sz) {
-        return cx == sz.cx && cy == sz.cy;
-    }
-
-    bool operator!=(const CSize &sz) {
-        return !(*this == sz);
-    }
+    bool operator==(const CSize &sz) const { return cx == sz.cx && cy == sz.cy; }
+    bool operator!=(const CSize &sz) const { return !(*this == sz); }
 };
 
 struct CRect : public RECT {
-    CRect() {
-        left = right = top = bottom = 0;
-    }
+    CRect() { left = right = top = bottom = 0; }
 
     CRect(RECT r) {
         left = r.left;
@@ -172,21 +148,10 @@ struct CRect : public RECT {
         setHeight(h);
     }
 
-    void setWidth(int w) {
-        right = left + w;
-    }
-
-    void setHeight(int h) {
-        bottom = top + h;
-    }
-
-    int width() const {
-        return right - left;
-    }
-
-    int height() const {
-        return bottom - top;
-    }
+    void setWidth(int w) { right = left + w; }
+    void setHeight(int h) { bottom = top + h; }
+    int width() const { return right - left; }
+    int height() const { return bottom - top; }
 
     CPoint LeftTop() const {
         return {left, top};
@@ -196,21 +161,14 @@ struct CRect : public RECT {
         return {width(), height()};
     }
 
-    bool in(int x, int y) const {
-        return left <= x && x <= right && top <= y && y <= bottom;
-    }
-
-    bool in(const CPoint &pt) const {
-        return left <= pt.x && pt.x <= right && top <= pt.y && pt.y <= bottom;
-    }
+    bool in(int x, int y) const { return left <= x && x <= right && top <= y && y <= bottom; }
+    bool in(const CPoint &pt) const { return left <= pt.x && pt.x <= right && top <= pt.y && pt.y <= bottom; }
 
     bool operator==(const CRect &r) const {
         return left == r.left && right == r.right && top == r.top && bottom == r.bottom;
     }
 
-    bool operator!=(const CRect &r) const {
-        return !(*this == r);
-    }
+    bool operator!=(const CRect &r) const { return !(*this == r); }
 };
 
 struct CWindowPlacement : public WINDOWPLACEMENT {
@@ -219,21 +177,10 @@ struct CWindowPlacement : public WINDOWPLACEMENT {
         length = sizeof(WINDOWPLACEMENT);
     }
 
-    int left() const {
-        return rcNormalPosition.left;
-    }
-
-    int top() const {
-        return rcNormalPosition.top;
-    }
-
-    int width() const {
-        return rcNormalPosition.right - rcNormalPosition.left;
-    }
-
-    int height() const {
-        return rcNormalPosition.bottom - rcNormalPosition.top;
-    }
+    int left() const { return rcNormalPosition.left; }
+    int top() const { return rcNormalPosition.top; }
+    int width() const { return rcNormalPosition.right - rcNormalPosition.left; }
+    int height() const { return rcNormalPosition.bottom - rcNormalPosition.top; }
 
     void setLeft(int x) {
         int w = width();
@@ -247,13 +194,8 @@ struct CWindowPlacement : public WINDOWPLACEMENT {
         setHeight(h);
     }
 
-    void setWidth(int w) {
-        rcNormalPosition.right = rcNormalPosition.left + w;
-    }
-
-    void setHeight(int h) {
-        rcNormalPosition.bottom = rcNormalPosition.top + h;
-    }
+    void setWidth(int w) { rcNormalPosition.right = rcNormalPosition.left + w; }
+    void setHeight(int h) { rcNormalPosition.bottom = rcNormalPosition.top + h; }
 };
 
 class CWaitCursor {
@@ -276,25 +218,11 @@ class CFont {
     void CreateFont(int weight);
 
 public:
-    CFont() {
-        hFont = nullptr;
-    }
-
-    ~CFont() {
-        if (hFont) DeleteObject(hFont);
-    }
-
-    explicit operator HFONT() {
-        return hFont;
-    }
-
-    void CreateNormalFont() {
-        CreateFont(350);
-    }
-
-    void CreateBoldFont() {
-        CreateFont(700);
-    }
+    CFont() { hFont = nullptr; }
+    ~CFont() { if (hFont) DeleteObject(hFont); }
+    explicit operator HFONT() const { return hFont; }
+    void CreateNormalFont() { CreateFont(350); }
+    void CreateBoldFont() { CreateFont(700); }
 };
 
 inline CPoint GetCursorPos() {
@@ -311,9 +239,7 @@ class CWindow {
 protected:
     HWND m_hWnd;
 public:
-    CWindow() {
-        m_hWnd = nullptr;
-    }
+    CWindow() { m_hWnd = nullptr; }
 
     CWindow &Attach(HWND hWnd) {
         m_hWnd = hWnd;
@@ -325,22 +251,15 @@ public:
         return *this;
     }
 
-    void Detach() {
-        m_hWnd = nullptr;
-    }
+    void Detach() { m_hWnd = nullptr; }
 
     void Destroy() {
         if (m_hWnd) ::DestroyWindow(m_hWnd);
         m_hWnd = nullptr;
     }
 
-    HWND hWnd() const {
-        return m_hWnd;
-    }
-
-    HWND GetParent() const {
-        return ::GetParent(m_hWnd);
-    }
+    HWND hWnd() const { return m_hWnd; }
+    HWND GetParent() const { return ::GetParent(m_hWnd); }
 
     LRESULT SendMessage(UINT msg, WPARAM wPrm = 0, LPARAM lPrm = 0) const {
         return ::SendMessageA(m_hWnd, msg, wPrm, lPrm);
@@ -350,109 +269,52 @@ public:
         return ::SendMessageW(m_hWnd, msg, wPrm, lPrm);
     }
 
-    BOOL PostMessage(UINT msg, WPARAM wPrm = 0, LPARAM lPrm = 0) {
+    BOOL PostMessage(UINT msg, WPARAM wPrm = 0, LPARAM lPrm = 0) const {
         return ::PostMessageA(m_hWnd, msg, wPrm, lPrm);
     }
 
-    BOOL PostMessageW(UINT msg, WPARAM wPrm = 0, LPARAM lPrm = 0) {
+    BOOL PostMessageW(UINT msg, WPARAM wPrm = 0, LPARAM lPrm = 0) const {
         return ::PostMessageW(m_hWnd, msg, wPrm, lPrm);
     }
 
-    int MessageBox(const std::string &text, const std::string &title = std::string(), UINT uType = MB_OK) {
+    int MessageBox(const std::string &text, const std::string &title = std::string(), UINT uType = MB_OK) const {
         return ::MessageBoxA(m_hWnd, text.c_str(), title.c_str(), uType);
     }
 
-    DWORD GetStyle() const {
-        return (DWORD) ::GetWindowLong(m_hWnd, GWL_STYLE);
-    }
-
-    DWORD GetStyleEx() const {
-        return (DWORD) ::GetWindowLong(m_hWnd, GWL_EXSTYLE);
-    }
+    DWORD GetStyle() const { return (DWORD) ::GetWindowLong(m_hWnd, GWL_STYLE); }
+    DWORD GetStyleEx() const { return (DWORD) ::GetWindowLong(m_hWnd, GWL_EXSTYLE); }
 
 private:
-    void ModifyStyle(int idx, DWORD dwRemove, DWORD dwAdd);
+    void ModifyStyle(int idx, DWORD dwRemove, DWORD dwAdd) const;
 
 public:
-    void ModifyStyle(DWORD dwRemove, DWORD dwAdd) {
-        ModifyStyle(GWL_STYLE, dwRemove, dwAdd);
-    }
+    void ModifyStyle(DWORD dwRemove, DWORD dwAdd) const { ModifyStyle(GWL_STYLE, dwRemove, dwAdd); }
+    void ModifyStyleEx(DWORD dwRemove, DWORD dwAdd) const { ModifyStyle(GWL_EXSTYLE, dwRemove, dwAdd); }
+    void Enable(bool b) const { ::EnableWindow(m_hWnd, b); }
+    bool IsEnabled() const { return ::IsWindowEnabled(m_hWnd) != 0; }
+    void SetVisible(bool b) const { ::ShowWindow(m_hWnd, b ? SW_SHOW : SW_HIDE); }
+    bool IsVisible() const { return ::IsWindowVisible(m_hWnd) != 0; }
+    void SetText(const std::string &str) const { SetWindowTextStr(m_hWnd, str); }
+    void SetText(const std::wstring &wstr) const { SetWindowTextStr(m_hWnd, wstr); }
+    std::string GetText() const { return ::GetWindowTextStr(m_hWnd); }
+    std::wstring GetTextW() const { return ::GetWindowTextStrW(m_hWnd); }
 
-    void ModifyStyleEx(DWORD dwRemove, DWORD dwAdd) {
-        ModifyStyle(GWL_EXSTYLE, dwRemove, dwAdd);
-    }
-
-    void Enable(bool b) {
-        ::EnableWindow(m_hWnd, b);
-    }
-
-    bool IsEnabled() {
-        return ::IsWindowEnabled(m_hWnd) != 0;
-    }
-
-    void SetVisible(bool b) const {
-        ::ShowWindow(m_hWnd, b ? SW_SHOW : SW_HIDE);
-    }
-
-    bool IsVisible() const {
-        return ::IsWindowVisible(m_hWnd) != 0;
-    }
-
-    void SetText(const std::string &str) {
-        SetWindowTextStr(m_hWnd, str);
-    }
-
-    void SetText(const std::wstring &wstr) {
-        SetWindowTextStr(m_hWnd, wstr);
-    }
-
-    std::string GetText() {
-        return ::GetWindowTextStr(m_hWnd);
-    }
-
-    std::wstring GetTextW() {
-        return ::GetWindowTextStrW(m_hWnd);
-    }
-
-    std::string GetClassName() {
+    std::string GetClassName() const {
         strbuf sBuf(MAX_PATH);
         size_t len = ::GetClassNameA(m_hWnd, sBuf.buf(), sBuf.size());
         return sBuf.str(len); // len without ending zero
     }
 
-    HFONT GetFont() {
-        return (HFONT) SendMessage(WM_GETFONT);
-    }
+    HFONT GetFont() const { return (HFONT) SendMessage(WM_GETFONT); }
+    void SetFont(HFONT hFont) const { SendMessage(WM_SETFONT, (WPARAM) hFont); }
+    void SetIconBig(HICON hIco) const { SendMessage(WM_SETICON, ICON_BIG, (LPARAM) hIco); }
+    void SetIconSmall(HICON hIco) const { SendMessage(WM_SETICON, ICON_SMALL, (LPARAM) hIco); }
+    void Invalidate(bool bErase = true) const { ::InvalidateRect(m_hWnd, nullptr, bErase); }
+    void Invalidate(const RECT &r, bool bErase = false) const { ::InvalidateRect(m_hWnd, &r, bErase); }
+    void SetRedraw(bool b) const { SendMessage(WM_SETREDRAW, b ? TRUE : FALSE); }
+    bool hasFocus() const { return m_hWnd && ::GetFocus() == m_hWnd; }
 
-    void SetFont(HFONT hFont) const {
-        SendMessage(WM_SETFONT, (WPARAM) hFont);
-    }
-
-    void SetIconBig(HICON hIco) {
-        SendMessage(WM_SETICON, ICON_BIG, (LPARAM) hIco);
-    }
-
-    void SetIconSmall(HICON hIco) {
-        SendMessage(WM_SETICON, ICON_SMALL, (LPARAM) hIco);
-    }
-
-    void Invalidate(bool bErase = true) const {
-        ::InvalidateRect(m_hWnd, nullptr, bErase);
-    }
-
-    void Invalidate(const RECT &r, bool bErase = false) const {
-        ::InvalidateRect(m_hWnd, &r, bErase);
-    }
-
-    void SetRedraw(bool b) const {
-        SendMessage(WM_SETREDRAW, b ? TRUE : FALSE);
-    }
-
-    bool hasFocus() const {
-        return m_hWnd && ::GetFocus() == m_hWnd;
-    }
-
-    CRect GetRect() {
+    CRect GetRect() const {
         CRect r;
         ::GetWindowRect(m_hWnd, &r);
         return r;
@@ -464,49 +326,17 @@ public:
         return r;
     }
 
-    int getWidth() {
-        return GetRect().width();
-    }
-
-    int getHeight() {
-        return GetRect().height();
-    }
-
-    void ClientToScreen(POINT &pt) const {
-        ::ClientToScreen(m_hWnd, &pt);
-    }
-
-    void ScreenToClient(POINT &pt) const {
-        ::ScreenToClient(m_hWnd, &pt);
-    }
-
-    void ShowWindow(int cmd) {
-        ::ShowWindow(m_hWnd, cmd);
-    }
-
-    void BringWindowToTop() {
-        ::BringWindowToTop(m_hWnd);
-    }
-
-    void Move(int x, int y, int w, int h) const {
-        ::MoveWindow(m_hWnd, x, y, w, h, TRUE);
-    }
-
-    void Move(const CRect &r) const {
-        ::MoveWindow(m_hWnd, r.left, r.top, r.width(), r.height(), TRUE);
-    }
-
-    void SetFocus() const {
-        ::SetFocus(m_hWnd);
-    }
-
-    void SetTimer(UINT id, UINT elapse) {
-        ::SetTimer(m_hWnd, id, elapse, nullptr);
-    }
-
-    void KillTimer(UINT id) {
-        ::KillTimer(m_hWnd, id);
-    }
+    int getWidth() const { return GetRect().width(); }
+    int getHeight() const { return GetRect().height(); }
+    void ClientToScreen(POINT &pt) const { ::ClientToScreen(m_hWnd, &pt); }
+    void ScreenToClient(POINT &pt) const { ::ScreenToClient(m_hWnd, &pt); }
+    void ShowWindow(int cmd) const { ::ShowWindow(m_hWnd, cmd); }
+    void BringWindowToTop() const { ::BringWindowToTop(m_hWnd); }
+    void Move(int x, int y, int w, int h) const { ::MoveWindow(m_hWnd, x, y, w, h, TRUE); }
+    void Move(const CRect &r) const { ::MoveWindow(m_hWnd, r.left, r.top, r.width(), r.height(), TRUE); }
+    void SetFocus() const { ::SetFocus(m_hWnd); }
+    void SetTimer(UINT id, UINT elapse) const { ::SetTimer(m_hWnd, id, elapse, nullptr); }
+    void KillTimer(UINT id) const { ::KillTimer(m_hWnd, id); }
 };
 
 class CStatic : public CWindow {
@@ -526,138 +356,96 @@ public:
     bool Create(HWND hParent, int x = 0, int y = 0, int w = 0, int h = 0, WORD id = 0, DWORD dwStyle = WS_CHILD,
                 DWORD dwStyleEx = 0);
 
-    int GetCount() {
-        return (int) SendMessage(CB_GETCOUNT);
-    }
+    int GetCount() const { return (int) SendMessage(CB_GETCOUNT); }
+    void DeleteString(int idx) const { SendMessage(CB_DELETESTRING, idx); }
+    void SetCurSel(int idx) const { SendMessage(CB_SETCURSEL, idx); }
+    int GetCurSel() const { return (int) SendMessage(CB_GETCURSEL); }
+    void SetItemData(int idx, LPARAM id) const { SendMessage(CB_SETITEMDATA, idx, id); }
+    LPARAM GetItemData(int idx) const { return SendMessage(CB_GETITEMDATA, idx); }
+    void Clear() const { while (GetCount()) DeleteString(0); }
+    int AddString(const std::string &s) const { return (int) SendMessage(CB_ADDSTRING, 0, (LPARAM) s.c_str()); }
 
-    void DeleteString(int idx) {
-        SendMessage(CB_DELETESTRING, idx);
-    }
-
-    void SetCurSel(int idx) {
-        SendMessage(CB_SETCURSEL, idx);
-    }
-
-    int GetCurSel() {
-        return (int) SendMessage(CB_GETCURSEL);
-    }
-
-    void SetItemData(int idx, LPARAM id) {
-        SendMessage(CB_SETITEMDATA, idx, id);
-    }
-
-    LPARAM GetItemData(int idx) {
-        return SendMessage(CB_GETITEMDATA, idx);
-    }
-
-    void Clear() {
-        while (GetCount()) DeleteString(0);
-    }
-
-    int AddString(const std::string &s) {
-        return (int) SendMessage(CB_ADDSTRING, 0, (LPARAM) s.c_str());
-    }
-
-    int AddString(const std::string &s, int id) {
+    int AddString(const std::string &s, int id) const {
         int k = AddString(s);
         SetItemData(k, id);
         return k;
     }
 
-    int InsertString(int idx, const std::string &s) {
+    int InsertString(int idx, const std::string &s) const {
         return (int) SendMessage(CB_INSERTSTRING, idx, (LPARAM) s.c_str());
     }
 
-    int InsertString(int idx, const std::string &s, int id) {
+    int InsertString(int idx, const std::string &s, int id) const {
         int k = InsertString(idx, s);
         SetItemData(k, id);
         return k;
     }
 
-    int FindString(const std::string &s) {
-        return SendMessageA(CB_FINDSTRINGEXACT, -1, (LPARAM) s.c_str());
-    }
+    int FindString(const std::string &s) const { return SendMessageA(CB_FINDSTRINGEXACT, -1, (LPARAM) s.c_str()); }
 
-    std::string GetString(int idx);
+    std::string GetString(int idx) const;
 
-    int AddString(const std::wstring &s) {
-        return (int) SendMessageW(CB_ADDSTRING, 0, (LPARAM) s.c_str());
-    }
+    int AddString(const std::wstring &s) const { return (int) SendMessageW(CB_ADDSTRING, 0, (LPARAM) s.c_str()); }
 
-    int AddString(const std::wstring &s, int id) {
+    int AddString(const std::wstring &s, int id) const {
         int k = AddString(s);
         SetItemData(k, id);
         return k;
     }
 
-    int InsertString(int idx, const std::wstring &s) {
+    int InsertString(int idx, const std::wstring &s) const {
         return (int) SendMessageW(CB_INSERTSTRING, idx, (LPARAM) s.c_str());
     }
 
-    int InsertString(int idx, const std::wstring &s, LPARAM id) {
+    int InsertString(int idx, const std::wstring &s, LPARAM id) const {
         int k = InsertString(idx, s);
         SetItemData(k, id);
         return k;
     }
 
-    int FindString(const std::wstring &s) {
+    int FindString(const std::wstring &s) const {
         return (int) SendMessageW(CB_FINDSTRINGEXACT, -1, (LPARAM) s.c_str());
     }
 
-    std::wstring GetStringW(int idx);
+    std::wstring GetStringW(int idx) const;
 
-    void SetupCombo(const std::string &s) {
-        SetCurSel(FindString(s));
-    }
+    void SetupCombo(const std::string &s) const { SetCurSel(FindString(s)); }
+    void SetupCombo(const std::wstring &s) const { SetCurSel(FindString(s)); }
 
-    void SetupCombo(const std::wstring &s) {
-        SetCurSel(FindString(s));
-    }
-
-    std::string GetCombo() {
+    std::string GetCombo() const {
         int k = GetCurSel();
         return k != -1 ? GetString(k) : "";
     }
 
-    std::wstring GetComboW() {
+    std::wstring GetComboW() const {
         int k = GetCurSel();
         return k != -1 ? GetStringW(k) : L"";
     }
 
-    void SetupComboInt(int idx) {
-        SetCurSel(idx);
-    }
+    void SetupComboInt(int idx) const { SetCurSel(idx); }
+    int GetComboInt() const { return GetCurSel(); }
 
-    int GetComboInt() {
-        return GetCurSel();
-    }
+    void SetupComboEx(LPARAM id) const;
 
-    void SetupComboEx(LPARAM id);
-
-    LPARAM GetComboEx() {
+    LPARAM GetComboEx() const {
         int k = GetCurSel();
         return k != -1 ? GetItemData(k) : (LPARAM) -1;
     }
 
-    void UpdateMRU(int cnt = 10, LPARAM data = 0); // most recent usage: store last cnt(10) strings + their data
-    void LoadCombo(const std::string &sSection);
+    void UpdateMRU(int cnt = 10, LPARAM data = 0) const; // most recent usage: store last cnt(10) strings + their data
+    void LoadCombo(const std::string &sSection) const;
 
-    void SaveCombo(const std::string &sSection);
+    void SaveCombo(const std::string &sSection) const;
 };
 
 class CCheckBox : public CWindow {
 public:
-    bool IsChecked() {
-        return SendMessage(BM_GETCHECK) == BST_CHECKED;
-    }
+    bool IsChecked() const { return SendMessage(BM_GETCHECK) == BST_CHECKED; }
+    void SetCheck(bool b) const { SendMessage(BM_SETCHECK, b ? BST_CHECKED : BST_UNCHECKED); }
 
-    void SetCheck(bool b) {
-        SendMessage(BM_SETCHECK, b ? BST_CHECKED : BST_UNCHECKED);
-    }
+    void GetCheck(int &is, int &b) const;
 
-    void GetCheck(int &is, int &b);
-
-    void SetCheck(int is, int b);
+    void SetCheck(int is, int b) const;
 };
 
 class CButton : public CWindow {
@@ -680,7 +468,7 @@ public:
         SendMessage(SB_SETPARTS, cnt, (LPARAM) widths);
     }
 
-    int x2part(int x) {
+    int x2part(int x) const {
         int left = 0;
         for (size_t i = 0; i < vWidth.size(); left = vWidth[i], i++)
             if (left <= x && x < vWidth[i])
@@ -688,25 +476,11 @@ public:
         return -1;
     }
 
-    int part2x(int p) {
-        return p > 0 ? vWidth[p - 1] : 0;
-    }
-
-    void SetText(int idx, const char *sz) {
-        SendMessage(SB_SETTEXT, idx, (LPARAM) sz);
-    }
-
-    void SetText(int idx, LPCWSTR wsz) {
-        SendMessage(SB_SETTEXTW, idx, (LPARAM) wsz);
-    }
-
-    void SetText(int idx, const std::string &s) {
-        SetText(idx, s.c_str());
-    }
-
-    void SetText(int idx, const std::wstring &ws) {
-        SetText(idx, ws.c_str());
-    }
+    int part2x(int p) const { return p > 0 ? vWidth[p - 1] : 0; }
+    void SetText(int idx, const char *sz) const { SendMessage(SB_SETTEXT, idx, (LPARAM) sz); }
+    void SetText(int idx, LPCWSTR wsz) const { SendMessage(SB_SETTEXTW, idx, (LPARAM) wsz); }
+    void SetText(int idx, const std::string &s) const { SetText(idx, s.c_str()); }
+    void SetText(int idx, const std::wstring &ws) const { SetText(idx, ws.c_str()); }
 };
 
 class CToolbar : public CWindow {
@@ -714,46 +488,31 @@ public:
     bool Create(HWND hParent, int resID, int cnt, TBBUTTON buttons[], WORD id = 0,
                 DWORD dwStyle = WS_CHILD | WS_VISIBLE | TBSTYLE_FLAT | TBSTYLE_TOOLTIPS | CCS_NODIVIDER);
 
-    void Enable(int cmd, bool b) {
-        SendMessage(TB_ENABLEBUTTON, cmd, (LPARAM) MAKELONG(b, 0));
-    }
-
-    void Check(int cmd, bool b) {
-        SendMessage(TB_CHECKBUTTON, cmd, (LPARAM) MAKELONG(b, 0));
-    }
+    void Enable(int cmd, bool b) const { SendMessage(TB_ENABLEBUTTON, cmd, (LPARAM) MAKELONG(b, 0)); }
+    void Check(int cmd, bool b) const { SendMessage(TB_CHECKBUTTON, cmd, (LPARAM) MAKELONG(b, 0)); }
 };
 
 class CReBar : public CWindow {
 public :
     void Create(HWND hParent);
 
-    void addBand(CWindow &wnd);
+    void addBand(const CWindow &wnd) const;
 };
 
 class CImageList {
-    HIMAGELIST m_hIL;
+    HIMAGELIST m_hIL{};
 public:
-    void Create(int w, int h) {
-        m_hIL = ImageList_Create(w, h, ILC_COLOR32 | ILC_MASK, 4, 8);
-    }
+    void Create(int w, int h) { m_hIL = ImageList_Create(w, h, ILC_COLOR32 | ILC_MASK, 4, 8); }
+    void AddIcon(HICON hIco) const { ImageList_AddIcon(m_hIL, hIco); }
 
-    void AddIcon(HICON hIco) {
-        ImageList_AddIcon(m_hIL, hIco);
-    }
-
-    void AddIcon(int iIcoID) {
+    void AddIcon(int iIcoID) const {
         HICON hIco = ::LoadIcon(g_hInst, MAKEINTRESOURCE(iIcoID));
         AddIcon(hIco);
         DestroyIcon(hIco);
     }
 
-    HIMAGELIST hIL() const {
-        return m_hIL;
-    }
-
-    int GetCount() const {
-        return ImageList_GetImageCount(m_hIL);
-    }
+    HIMAGELIST hIL() const { return m_hIL; }
+    int GetCount() const { return ImageList_GetImageCount(m_hIL); }
 };
 
 class CTreeCtrl : public CWindow {
@@ -762,74 +521,43 @@ public:
 
     bool CreateEx(HWND hParent, DWORD dwStyle, DWORD dwStyleEx = 0);
 
-    HTREEITEM InsertItem(HTREEITEM hParent, const char *sz, void *data = nullptr);
+    HTREEITEM InsertItem(HTREEITEM hParent, const char *sz, void *data = nullptr) const;
 
     // hAfter: the previous sibling (fast) or TVI_FIRST/TVI_LAST/TVI_SORT
     HTREEITEM InsertItem(HTREEITEM hParent, HTREEITEM hAfter, const std::wstring &ws, LPARAM lParam) const;
 
-    bool DeleteItem(HTREEITEM hItem) const {
-        return TreeView_DeleteItem(m_hWnd, hItem) != 0;
-    }
-
-    void *GetItemData(HTREEITEM hItem) const {
-        return (void *) GetItemParam(hItem);
-    }
+    bool DeleteItem(HTREEITEM hItem) const { return TreeView_DeleteItem(m_hWnd, hItem) != 0; }
+    void *GetItemData(HTREEITEM hItem) const { return (void *) GetItemParam(hItem); }
 
     LPARAM GetItemParam(HTREEITEM hItem, LPARAM def = 0) const;
 
     std::wstring GetItemTextW(HTREEITEM hItem, int cchMax = 512) const;
 
-    void DeleteAllItems() const {
-        TreeView_DeleteAllItems(m_hWnd);
-    }
+    void DeleteAllItems() const { TreeView_DeleteAllItems(m_hWnd); }
 
     void Expand(HTREEITEM hItem, bool bExpand = true) const {
         TreeView_Expand(m_hWnd, hItem, bExpand ? TVE_EXPAND : TVE_COLLAPSE);
     }
 
-    void Collapse(HTREEITEM hItem) const {
-        TreeView_Expand(m_hWnd, hItem, TVE_COLLAPSE);
-    }
-
-    void Toggle(HTREEITEM hItem) const {
-        TreeView_Expand(m_hWnd, hItem, TVE_TOGGLE);
-    }
+    void Collapse(HTREEITEM hItem) const { TreeView_Expand(m_hWnd, hItem, TVE_COLLAPSE); }
+    void Toggle(HTREEITEM hItem) const { TreeView_Expand(m_hWnd, hItem, TVE_TOGGLE); }
 
     bool IsExpanded(HTREEITEM hItem) const {
         return (TreeView_GetItemState(m_hWnd, hItem, TVIS_EXPANDED) & TVIS_EXPANDED) != 0;
     }
 
-    HTREEITEM GetRoot() const {
-        return TreeView_GetRoot(m_hWnd);
-    }
-
-    int GetCount() const {
-        return (int) TreeView_GetCount(m_hWnd);
-    }
-
-    HTREEITEM GetParent(HTREEITEM hItem) const {
-        return TreeView_GetParent(m_hWnd, hItem);
-    }
-
-    HTREEITEM GetSelection() const {
-        return TreeView_GetSelection(m_hWnd);
-    }
-
-    bool IsSelected(HTREEITEM hItem) const {
-        return hItem && hItem == GetSelection();
-    }
+    HTREEITEM GetRoot() const { return TreeView_GetRoot(m_hWnd); }
+    int GetCount() const { return (int) TreeView_GetCount(m_hWnd); }
+    HTREEITEM GetParent(HTREEITEM hItem) const { return TreeView_GetParent(m_hWnd, hItem); }
+    HTREEITEM GetSelection() const { return TreeView_GetSelection(m_hWnd); }
+    bool IsSelected(HTREEITEM hItem) const { return hItem && hItem == GetSelection(); }
 
     void SelectItem(HTREEITEM hItem) const { // also expands the parents and scrolls to it; nullptr: none
         TreeView_SelectItem(m_hWnd, hItem);
     }
 
-    void EnsureVisible(HTREEITEM hItem) const {
-        TreeView_EnsureVisible(m_hWnd, hItem);
-    }
-
-    HTREEITEM GetChild(HTREEITEM hItem) const {
-        return TreeView_GetChild(m_hWnd, hItem);
-    }
+    void EnsureVisible(HTREEITEM hItem) const { TreeView_EnsureVisible(m_hWnd, hItem); }
+    HTREEITEM GetChild(HTREEITEM hItem) const { return TreeView_GetChild(m_hWnd, hItem); }
 
     int GetChildCount(HTREEITEM hItem) const {
         int n = 0;
@@ -838,13 +566,8 @@ public:
         return n;
     }
 
-    HTREEITEM GetNext(HTREEITEM hItem) const {
-        return TreeView_GetNextSibling(m_hWnd, hItem);
-    }
-
-    HTREEITEM GetPrev(HTREEITEM hItem) const {
-        return TreeView_GetPrevSibling(m_hWnd, hItem);
-    }
+    HTREEITEM GetNext(HTREEITEM hItem) const { return TreeView_GetNextSibling(m_hWnd, hItem); }
+    HTREEITEM GetPrev(HTREEITEM hItem) const { return TreeView_GetPrevSibling(m_hWnd, hItem); }
 
     // bTextOnly: the text of the item, else the whole line
     bool GetItemRect(HTREEITEM hItem, RECT &r, bool bTextOnly) const {
@@ -870,25 +593,11 @@ public:
     }
 
     // (COLORREF)-1 / CLR_DEFAULT: the system colors
-    void SetBkColor(COLORREF clr) const {
-        TreeView_SetBkColor(m_hWnd, clr);
-    }
-
-    COLORREF GetBkColor() const {
-        return TreeView_GetBkColor(m_hWnd);
-    }
-
-    void SetTextColor(COLORREF clr) const {
-        TreeView_SetTextColor(m_hWnd, clr);
-    }
-
-    COLORREF GetTextColor() const {
-        return TreeView_GetTextColor(m_hWnd);
-    }
-
-    void SetLineColor(COLORREF clr) const {
-        TreeView_SetLineColor(m_hWnd, clr);
-    }
+    void SetBkColor(COLORREF clr) const { TreeView_SetBkColor(m_hWnd, clr); }
+    COLORREF GetBkColor() const { return TreeView_GetBkColor(m_hWnd); }
+    void SetTextColor(COLORREF clr) const { TreeView_SetTextColor(m_hWnd, clr); }
+    COLORREF GetTextColor() const { return TreeView_GetTextColor(m_hWnd); }
+    void SetLineColor(COLORREF clr) const { TreeView_SetLineColor(m_hWnd, clr); }
 };
 
 #define SELECTED_FOCUSED    (LVIS_SELECTED|LVIS_FOCUSED)
@@ -899,62 +608,47 @@ public:
 
     bool CreateEx(HWND hParent, DWORD dwStyle, DWORD dwStyleEx = 0);
 
-    int InsertItem(int idx, const char *sz = "", void *data = nullptr, int img = -1);
+    int InsertItem(int idx, const char *sz = "", void *data = nullptr, int img = -1) const;
 
-    int InsertItem(int idx, LPCWSTR sz, void *data = nullptr, int img = -1);
+    int InsertItem(int idx, LPCWSTR sz, void *data = nullptr, int img = -1) const;
 
-    int InsertItem(int idx, const std::string &s, void *data = nullptr, int img = -1) {
+    int InsertItem(int idx, const std::string &s, void *data = nullptr, int img = -1) const {
         return InsertItem(idx, s.c_str(), data, img);
     }
 
-    int InsertItem(int idx, const std::wstring &s, void *data = nullptr, int img = -1) {
+    int InsertItem(int idx, const std::wstring &s, void *data = nullptr, int img = -1) const {
         return InsertItem(idx, s.c_str(), data, img);
     }
 
-    int AddItem(const char *sz = "", void *data = nullptr, int img = -1) {
+    int AddItem(const char *sz = "", void *data = nullptr, int img = -1) const {
         return InsertItem(GetItemCount(), sz, data, img);
     }
 
-    int AddItem(LPCWSTR sz, void *data = nullptr, int img = -1) {
+    int AddItem(LPCWSTR sz, void *data = nullptr, int img = -1) const {
         return InsertItem(GetItemCount(), sz, data, img);
     }
 
-    int AddItem(const std::string &s, void *data = nullptr, int img = -1) {
+    int AddItem(const std::string &s, void *data = nullptr, int img = -1) const {
         return InsertItem(GetItemCount(), s, data, img);
     }
 
-    int AddItem(const std::wstring &s, void *data = nullptr, int img = -1) {
+    int AddItem(const std::wstring &s, void *data = nullptr, int img = -1) const {
         return InsertItem(GetItemCount(), s, data, img);
     }
 
-    void DeleteItem(int idx) const {
-        ListView_DeleteItem(m_hWnd, idx);
-    }
-
-    void DeleteAllItems() const {
-        ListView_DeleteAllItems(m_hWnd);
-    }
+    void DeleteItem(int idx) const { ListView_DeleteItem(m_hWnd, idx); }
+    void DeleteAllItems() const { ListView_DeleteAllItems(m_hWnd); }
 
     // LVS_OWNERDATA: the count of the virtual items; flags: LVSICF_NOSCROLL, LVSICF_NOINVALIDATEALL
-    void SetItemCountEx(int cnt, DWORD flags = 0) const {
-        ListView_SetItemCountEx(m_hWnd, cnt, flags);
-    }
+    void SetItemCountEx(int cnt, DWORD flags = 0) const { ListView_SetItemCountEx(m_hWnd, cnt, flags); }
 
     void SetImageList(HIMAGELIST hIL, int iImgListType = LVSIL_SMALL) const {
         ListView_SetImageList(m_hWnd, hIL, iImgListType);
     }
 
-    int GetItemCount() const {
-        return ListView_GetItemCount(m_hWnd);
-    }
-
-    DWORD GetExtendedStyle() const {
-        return ListView_GetExtendedListViewStyle(m_hWnd);
-    }
-
-    void SetExtendedStyle(DWORD dwExStyle) const {
-        ListView_SetExtendedListViewStyle(m_hWnd, dwExStyle);
-    }
+    int GetItemCount() const { return ListView_GetItemCount(m_hWnd); }
+    DWORD GetExtendedStyle() const { return ListView_GetExtendedListViewStyle(m_hWnd); }
+    void SetExtendedStyle(DWORD dwExStyle) const { ListView_SetExtendedListViewStyle(m_hWnd, dwExStyle); }
 
     void SetUnicodeFormat(bool b = true) const { // LVN_GETDISPINFOW etc., whatever the parent wants
         SendMessage(CCM_SETUNICODEFORMAT, b ? TRUE : FALSE);
@@ -964,48 +658,35 @@ public:
         SendMessage(WM_CHANGEUISTATE, MAKEWPARAM(UIS_SET, UISF_HIDEFOCUS));
     }
 
-    HWND GetHeader() const {
-        return ListView_GetHeader(m_hWnd);
-    }
+    HWND GetHeader() const { return ListView_GetHeader(m_hWnd); }
 
     // columns
 
-    int GetColumnCount() const {
-        return (int) ::SendMessage(GetHeader(), HDM_GETITEMCOUNT, 0, 0);
-    }
+    int GetColumnCount() const { return (int) ::SendMessage(GetHeader(), HDM_GETITEMCOUNT, 0, 0); }
 
-    void InsertColumn(int idx, const char *szName, int width, bool bCenter = false);
+    void InsertColumn(int idx, const char *szName, int width, bool bCenter = false) const;
 
     // the sub item is idx; wsName nullptr: no text
     void InsertColumnW(int idx, LPCWSTR wsName, int width) const;
 
     void SetColumnTextW(int idx, LPCWSTR wsName) const;
 
-    bool DeleteColumn(int idx) const {
-        return ListView_DeleteColumn(m_hWnd, idx) != 0;
-    }
+    bool DeleteColumn(int idx) const { return ListView_DeleteColumn(m_hWnd, idx) != 0; }
 
     void DeleteAllColumns() const {
         while (DeleteColumn(0))
             ;
     }
 
-    void AddColumn(const char *szName, int width = -1, bool bCenter = false) {
+    void AddColumn(const char *szName, int width = -1, bool bCenter = false) const {
         InsertColumn(GetColumnCount(), szName, width, bCenter);
     }
 
-    int GetColumnWidth(int idx) const {
-        return ListView_GetColumnWidth(m_hWnd, idx);
-    }
-
-    void SetColumnWidth(int idx, int w) const {
-        ListView_SetColumnWidth(m_hWnd, idx, w);
-    }
+    int GetColumnWidth(int idx) const { return ListView_GetColumnWidth(m_hWnd, idx); }
+    void SetColumnWidth(int idx, int w) const { ListView_SetColumnWidth(m_hWnd, idx, w); }
 
     // the sub items by the display order (the columns can be dragged)
-    bool GetColumnOrder(int cnt, int *order) const {
-        return ListView_GetColumnOrderArray(m_hWnd, cnt, order) != 0;
-    }
+    bool GetColumnOrder(int cnt, int *order) const { return ListView_GetColumnOrderArray(m_hWnd, cnt, order) != 0; }
 
     int GetStringWidth(const std::string &s) const {
         return (int) SendMessage(LVM_GETSTRINGWIDTHA, 0, (LPARAM) s.c_str());
@@ -1026,33 +707,13 @@ public:
     }
 
     // idx -1: all the items
-    void SetItemState(int idx, UINT state, UINT mask) const {
-        ListView_SetItemState(m_hWnd, idx, state, mask);
-    }
-
-    UINT GetItemState(int idx, UINT mask) const {
-        return ListView_GetItemState(m_hWnd, idx, mask);
-    }
-
-    bool IsSelected(int idx) const {
-        return (GetItemState(idx, LVIS_SELECTED) & LVIS_SELECTED) != 0;
-    }
-
-    void SelectItem(int idx) const {
-        SetItemState(idx, SELECTED_FOCUSED, SELECTED_FOCUSED);
-    }
-
-    void UnselectItem(int idx) const {
-        SetItemState(idx, 0, SELECTED_FOCUSED);
-    }
-
-    void ClearSelection() const {
-        UnselectItem(-1);
-    }
-
-    void SelectAll() const {
-        SetItemState(-1, LVIS_SELECTED, LVIS_SELECTED);
-    }
+    void SetItemState(int idx, UINT state, UINT mask) const { ListView_SetItemState(m_hWnd, idx, state, mask); }
+    UINT GetItemState(int idx, UINT mask) const { return ListView_GetItemState(m_hWnd, idx, mask); }
+    bool IsSelected(int idx) const { return (GetItemState(idx, LVIS_SELECTED) & LVIS_SELECTED) != 0; }
+    void SelectItem(int idx) const { SetItemState(idx, SELECTED_FOCUSED, SELECTED_FOCUSED); }
+    void UnselectItem(int idx) const { SetItemState(idx, 0, SELECTED_FOCUSED); }
+    void ClearSelection() const { UnselectItem(-1); }
+    void SelectAll() const { SetItemState(-1, LVIS_SELECTED, LVIS_SELECTED); }
 
     // the only selected and focused item, also the anchor of Shift+click; not scrolled into view
     void SelectSingle(int idx) const {
@@ -1061,18 +722,11 @@ public:
         SetSelectionMark(idx);
     }
 
-    void SetSelectionMark(int idx) const {
-        ListView_SetSelectionMark(m_hWnd, idx);
-    }
+    void SetSelectionMark(int idx) const { ListView_SetSelectionMark(m_hWnd, idx); }
 
     // flags: LVNI_SELECTED, LVNI_FOCUSED...; start -1: from the first item
-    int GetNextItem(int start, UINT flags) const {
-        return ListView_GetNextItem(m_hWnd, start, flags);
-    }
-
-    int GetFocusedItem() const {
-        return GetNextItem(-1, LVNI_FOCUSED);
-    }
+    int GetNextItem(int start, UINT flags) const { return ListView_GetNextItem(m_hWnd, start, flags); }
+    int GetFocusedItem() const { return GetNextItem(-1, LVNI_FOCUSED); }
 
     int GetSelectedItem() const {
         int cnt = GetItemCount();
@@ -1089,9 +743,7 @@ public:
         return v;
     }
 
-    int GetSelectedCount() const {
-        return (int) ListView_GetSelectedCount(m_hWnd);
-    }
+    int GetSelectedCount() const { return (int) ListView_GetSelectedCount(m_hWnd); }
 
     LPARAM GetItemParam(int idx) const {
         LVITEM lvi{};
@@ -1111,17 +763,9 @@ public:
 
     // colors
 
-    void SetBkColor(COLORREF clr) const {
-        ListView_SetBkColor(m_hWnd, clr);
-    }
-
-    void SetTextBkColor(COLORREF clr) const {
-        ListView_SetTextBkColor(m_hWnd, clr);
-    }
-
-    void SetTextColor(COLORREF clr) const {
-        ListView_SetTextColor(m_hWnd, clr);
-    }
+    void SetBkColor(COLORREF clr) const { ListView_SetBkColor(m_hWnd, clr); }
+    void SetTextBkColor(COLORREF clr) const { ListView_SetTextBkColor(m_hWnd, clr); }
+    void SetTextColor(COLORREF clr) const { ListView_SetTextColor(m_hWnd, clr); }
 
     void SetColors(COLORREF clrBack, COLORREF clrText) const { // the list and the text background are the same
         SetBkColor(clrBack);
@@ -1131,13 +775,8 @@ public:
 
     // texts
 
-    void SetItemText(int idx, const std::string &s) const {
-        SetSubItemText(idx, 0, s);
-    }
-
-    void SetItemText(int idx, const std::wstring &ws) const {
-        SetSubItemText(idx, 0, ws);
-    }
+    void SetItemText(int idx, const std::string &s) const { SetSubItemText(idx, 0, s); }
+    void SetItemText(int idx, const std::wstring &ws) const { SetSubItemText(idx, 0, ws); }
 
     void SetSubItemText(int idx, int subIdx, const std::string &s) const {
         LVITEMA lvi{};
@@ -1153,9 +792,7 @@ public:
         SendMessageW(LVM_SETITEMTEXTW, (WPARAM) idx, (LPARAM) &lvi);
     }
 
-    std::string GetItemText(int idx) const {
-        return GetSubItemText(idx, 0);
-    }
+    std::string GetItemText(int idx) const { return GetSubItemText(idx, 0); }
 
     std::string GetSubItemText(int idx, int subIdx) const {
         strbuf sBuf(MAX_PATH);
@@ -1167,9 +804,7 @@ public:
         return sBuf.str(len); // ?
     }
 
-    std::wstring GetItemTextW(int idx) const {
-        return GetSubItemTextW(idx, 0);
-    }
+    std::wstring GetItemTextW(int idx) const { return GetSubItemTextW(idx, 0); }
 
     std::wstring GetSubItemTextW(int idx, int subIdx) const {
         wstrbuf sBuf(MAX_PATH);
@@ -1183,17 +818,9 @@ public:
 
     // the view
 
-    void EnsureVisible(int idx, bool bPartialOK = true) const {
-        ListView_EnsureVisible(m_hWnd, idx, bPartialOK);
-    }
-
-    int GetTopIndex() const {
-        return ListView_GetTopIndex(m_hWnd);
-    }
-
-    void Scroll(int dx, int dy) const {
-        ListView_Scroll(m_hWnd, dx, dy);
-    }
+    void EnsureVisible(int idx, bool bPartialOK = true) const { ListView_EnsureVisible(m_hWnd, idx, bPartialOK); }
+    int GetTopIndex() const { return ListView_GetTopIndex(m_hWnd); }
+    void Scroll(int dx, int dy) const { ListView_Scroll(m_hWnd, dx, dy); }
 
     // code: LVIR_BOUNDS, LVIR_ICON, LVIR_LABEL, LVIR_SELECTBOUNDS
     bool GetItemRect(int idx, RECT &r, int code = LVIR_BOUNDS) const {
@@ -1206,14 +833,10 @@ public:
     }
 
     // hti.pt in; the item or -1
-    int HitTest(LVHITTESTINFO &hti) const {
-        return ListView_HitTest(m_hWnd, &hti);
-    }
+    int HitTest(LVHITTESTINFO &hti) const { return ListView_HitTest(m_hWnd, &hti); }
 
     // hti.pt in; hti.iItem, hti.iSubItem out; the item or -1
-    int SubItemHitTest(LVHITTESTINFO &hti) const {
-        return ListView_SubItemHitTest(m_hWnd, &hti);
-    }
+    int SubItemHitTest(LVHITTESTINFO &hti) const { return ListView_SubItemHitTest(m_hWnd, &hti); }
 
     int getItemIndexAt(const CPoint &pt) const {
         LVHITTESTINFO hti{};
@@ -1231,103 +854,67 @@ public:
         ListView_SetExtendedListViewStyleEx(m_hWnd, LVS_EX_FULLROWSELECT, LVS_EX_FULLROWSELECT);
     }
 
-    void SetCheckboxes() const {
-        ListView_SetExtendedListViewStyleEx(m_hWnd, LVS_EX_CHECKBOXES, LVS_EX_CHECKBOXES);
-    }
-
-    void SetGridLines() const {
-        ListView_SetExtendedListViewStyleEx(m_hWnd, LVS_EX_GRIDLINES, LVS_EX_GRIDLINES);
-    }
-
-    void SetCheckState(int idx, bool b) const {
-        ListView_SetCheckState(m_hWnd, idx, b ? TRUE : FALSE);
-    }
-
-    bool GetCheckState(int idx) const {
-        return ListView_GetCheckState(m_hWnd, idx) == TRUE;
-    }
+    void SetCheckboxes() const { ListView_SetExtendedListViewStyleEx(m_hWnd, LVS_EX_CHECKBOXES, LVS_EX_CHECKBOXES); }
+    void SetGridLines() const { ListView_SetExtendedListViewStyleEx(m_hWnd, LVS_EX_GRIDLINES, LVS_EX_GRIDLINES); }
+    void SetCheckState(int idx, bool b) const { ListView_SetCheckState(m_hWnd, idx, b ? TRUE : FALSE); }
+    bool GetCheckState(int idx) const { return ListView_GetCheckState(m_hWnd, idx) == TRUE; }
 };
 
 class CTabCtrl : public CWindow {
 public:
     bool Create(HWND hParent, DWORD dwStyleAdd = 0);
 
-    int InsertItem(const std::string &sText, int iImage = -1);
+    int InsertItem(const std::string &sText, int iImage = -1) const;
 
-    int InsertItem(const std::wstring &sText, int iImage = -1);
+    int InsertItem(const std::wstring &sText, int iImage = -1) const;
 
-    void UpdateItem(int index, const std::string &sText, int iImage = -1);
+    void UpdateItem(int index, const std::string &sText, int iImage = -1) const;
 
-    void UpdateItem(int index, const std::wstring &sText, int iImage = -1);
+    void UpdateItem(int index, const std::wstring &sText, int iImage = -1) const;
 
-    void DeleteItem(int index) {
-        TabCtrl_DeleteItem(m_hWnd, index);
-    }
+    void DeleteItem(int index) const { TabCtrl_DeleteItem(m_hWnd, index); }
+    int GetCurSel() const { return TabCtrl_GetCurSel(m_hWnd); }
+    void SetCurSel(int idx) const { TabCtrl_SetCurSel(m_hWnd, idx); }
+    int GetItemCount() const { return TabCtrl_GetItemCount(m_hWnd); }
 
-    int GetCurSel() {
-        return TabCtrl_GetCurSel(m_hWnd);
-    }
-
-    void SetCurSel(int idx) {
-        TabCtrl_SetCurSel(m_hWnd, idx);
-    }
-
-    int GetItemCount() {
-        return TabCtrl_GetItemCount(m_hWnd);
-    }
-
-    CRect GetItemRect(int index) {
+    CRect GetItemRect(int index) const {
         CRect r;
         TabCtrl_GetItemRect(m_hWnd, index, &r);
         return r;
     }
 
-    bool SetImageList(HIMAGELIST hIL) {
-        return TabCtrl_SetImageList(m_hWnd, hIL) != 0;
-    }
+    bool SetImageList(HIMAGELIST hIL) const { return TabCtrl_SetImageList(m_hWnd, hIL) != 0; }
+    HIMAGELIST GetImageList() const { return TabCtrl_GetImageList(m_hWnd); }
+    HWND GetToolTips() const { return TabCtrl_GetToolTips(hWnd()); }
+    bool GetItem(int idx, TCITEMA *pItem) const { return SendMessage(TCM_GETITEMA, (WPARAM) idx, (LPARAM) pItem) != 0; }
+    bool GetItem(int idx, TCITEMW *pItem) const { return SendMessage(TCM_GETITEMW, (WPARAM) idx, (LPARAM) pItem) != 0; }
+    bool SetItem(int idx, TCITEMA *pItem) const { return SendMessage(TCM_SETITEMA, (WPARAM) idx, (LPARAM) pItem) != 0; }
+    bool SetItem(int idx, TCITEMW *pItem) const { return SendMessage(TCM_SETITEMW, (WPARAM) idx, (LPARAM) pItem) != 0; }
 
-    HIMAGELIST GetImageList() {
-        return TabCtrl_GetImageList(m_hWnd);
-    }
-
-    HWND GetToolTips() {
-        return TabCtrl_GetToolTips(hWnd());
-    }
-
-    bool GetItem(int idx, TCITEMA *pItem) { return SendMessage(TCM_GETITEMA, (WPARAM) idx, (LPARAM) pItem) != 0; }
-
-    bool GetItem(int idx, TCITEMW *pItem) { return SendMessage(TCM_GETITEMW, (WPARAM) idx, (LPARAM) pItem) != 0; }
-
-    bool SetItem(int idx, TCITEMA *pItem) { return SendMessage(TCM_SETITEMA, (WPARAM) idx, (LPARAM) pItem) != 0; }
-
-    bool SetItem(int idx, TCITEMW *pItem) { return SendMessage(TCM_SETITEMW, (WPARAM) idx, (LPARAM) pItem) != 0; }
-
-    LPARAM GetItemParam(int idx) {
+    LPARAM GetItemParam(int idx) const {
         TCITEM it{};
         it.mask = TCIF_PARAM;
         GetItem(idx, &it);
         return it.lParam;
     }
 
-    void SetItemParam(int idx, LPARAM prm) {
+    void SetItemParam(int idx, LPARAM prm) const {
         TCITEM it{};
         it.mask = TCIF_PARAM;
         it.lParam = prm;
         SetItem(idx, &it);
     }
 
-    void SetPadding(int x, int y) {
-        TabCtrl_SetPadding(m_hWnd, x, y);
-    }
+    void SetPadding(int x, int y) const { TabCtrl_SetPadding(m_hWnd, x, y); }
 
-    int getItemIndexAt(const CPoint &pt) {
+    int getItemIndexAt(const CPoint &pt) const {
         TCHITTESTINFO hti = {0};
         hti.pt = pt;
         //hti.flags = TCHT_ONITEM;
         return TabCtrl_HitTest(m_hWnd, &hti);
     }
 
-    int getItemIndexAtCursor() {
+    int getItemIndexAtCursor() const {
         CPoint pt = GetCursorPos();
         ScreenToClient(pt);
         return getItemIndexAt(pt);
@@ -1336,16 +923,14 @@ public:
 
 class CDialog : public CWindow {
 protected:
-    int m_IDD;
+    int m_IDD{};
 
     virtual void onInit() = 0;
 
     virtual void onCommand(int cmd, int code) = 0;
 
     virtual void onDestroy() {}
-
     virtual void onNotify(LPARAM lParam) {}
-
     virtual BOOL onDrawClrBtn(DRAWITEMSTRUCT *pDIS) { return FALSE; }
 
 public:
@@ -1360,18 +945,13 @@ public:
 
 class CHotKey : public CWindow {
 public:
-    void SetHotKey(int hotKey) {
-        SendMessage(HKM_SETHOTKEY, hotKey);
-    }
-
-    void GetHotKey(int &hotKey) {
-        hotKey = LOWORD(SendMessage(HKM_GETHOTKEY));
-    }
+    void SetHotKey(int hotKey) const { SendMessage(HKM_SETHOTKEY, hotKey); }
+    void GetHotKey(int &hotKey) const { hotKey = LOWORD(SendMessage(HKM_GETHOTKEY)); }
 };
 
 /////////////////////////////////////////////////////////////////////
 
-const unsigned WM_SPLITTER = WM_USER + 0x4001;
+constexpr unsigned WM_SPLITTER = WM_USER + 0x4001;
 
 class CSplitter : public CWindow {
     bool m_bHoriz;
@@ -1380,9 +960,7 @@ class CSplitter : public CWindow {
     HWND m_hParent;
     int m_w, m_h; // parent
 public:
-    CSplitter() : m_bHoriz(true), m_bMove(false) {
-        m_pos = m_pos1 = m_pos2 = 0;
-    }
+    CSplitter() : m_bHoriz(true), m_bMove(false) { m_pos = m_pos1 = m_pos2 = 0; }
 
     void setHoriz(int pos1, int pos2) {
         m_pos1 = pos1;
@@ -1421,17 +999,9 @@ public:
         m_bDestroy = m_bPopup = false;
     }
 
-    CMenu(HMENU hMenu) {
-        Attach(hMenu);
-    }
-
-    CMenu(int id) {
-        Load(id);
-    }
-
-    ~CMenu() {
-        if (m_hMenu && m_bDestroy) ::DestroyMenu(m_hMenu);
-    }
+    CMenu(HMENU hMenu) { Attach(hMenu); }
+    CMenu(int id) { Load(id); }
+    ~CMenu() { if (m_hMenu && m_bDestroy) ::DestroyMenu(m_hMenu); }
 
     void Create(bool bPopup = false) {
         m_hMenu = bPopup ? ::CreatePopupMenu() : ::CreateMenu();
@@ -1451,99 +1021,60 @@ public:
         m_bPopup = bPopup;
     }
 
-    HMENU hMenu() {
-        return m_hMenu;
-    }
+    HMENU hMenu() const { return m_hMenu; }
 
-    int TrackPopup(UINT flags, int x, int y, HWND hWnd) {
+    int TrackPopup(UINT flags, int x, int y, HWND hWnd) const {
         HMENU hPopup = m_bPopup ? m_hMenu : GetSubMenu(m_hMenu, 0);
         return ::TrackPopupMenu(hPopup, flags, x, y, 0, hWnd, 0);
     }
 
-    int TrackPopup(UINT flags, const CPoint &pt, HWND hWnd) {
-        return TrackPopup(flags, pt.x, pt.y, hWnd);
-    }
+    int TrackPopup(UINT flags, const CPoint &pt, HWND hWnd) const { return TrackPopup(flags, pt.x, pt.y, hWnd); }
+    int TrackPopup(UINT flags, HWND hWnd) const { return TrackPopup(flags, GetCursorPos(), hWnd); }
+    void SetPopupDefaultItem(int cmd) const { SetMenuDefaultItem(GetSubMenu(m_hMenu, 0), cmd, 0); }
 
-    int TrackPopup(UINT flags, HWND hWnd) {
-        return TrackPopup(flags, GetCursorPos(), hWnd);
-    }
-
-    void SetPopupDefaultItem(int cmd) {
-        SetMenuDefaultItem(GetSubMenu(m_hMenu, 0), cmd, 0);
-    }
-
-    void Enable(int cmd, bool b) {
+    void Enable(int cmd, bool b) const {
         UINT flag = b ? MF_ENABLED : MF_DISABLED | MF_GRAYED;
         EnableMenuItem(m_hMenu, cmd, MF_BYCOMMAND | flag);
     }
 
-    void Check(int cmd, bool b) {
+    void Check(int cmd, bool b) const {
         UINT flag = b ? MF_CHECKED : MF_UNCHECKED;
         CheckMenuItem(m_hMenu, cmd, MF_BYCOMMAND | flag);
     }
 
-    void EnableCheck(int cmd, bool bEnable, bool bCheck) {
+    void EnableCheck(int cmd, bool bEnable, bool bCheck) const {
         Enable(cmd, bEnable);
         Check(cmd, bCheck);
     }
 
-    bool isChecked(int cmd) {
-        return GetMenuState(m_hMenu, cmd, MF_BYCOMMAND) == MF_CHECKED;
-    }
+    bool isChecked(int cmd) const { return GetMenuState(m_hMenu, cmd, MF_BYCOMMAND) == MF_CHECKED; }
+    void Text(int cmd, const char *szText) const { ::ModifyMenuA(m_hMenu, cmd, MF_BYCOMMAND | MF_STRING, cmd, szText); }
+    void Text(int cmd, const std::string &sText) const { Text(cmd, sText.c_str()); }
+    void Text(int cmd, LPCWSTR szText) const { ::ModifyMenuW(m_hMenu, cmd, MF_BYCOMMAND | MF_STRING, cmd, szText); }
+    void Text(int cmd, const std::wstring &sText) const { Text(cmd, sText.c_str()); }
+    std::string Text(int cmd) const { return GetMenuText(m_hMenu, cmd, MF_BYCOMMAND); }
+    std::wstring TextW(int cmd) const { return GetMenuTextW(m_hMenu, cmd, MF_BYCOMMAND); }
 
-    void Text(int cmd, const char *szText) {
-        ::ModifyMenuA(m_hMenu, cmd, MF_BYCOMMAND | MF_STRING, cmd, szText);
-    }
-
-    void Text(int cmd, const std::string &sText) {
-        Text(cmd, sText.c_str());
-    }
-
-    void Text(int cmd, LPCWSTR szText) {
-        ::ModifyMenuW(m_hMenu, cmd, MF_BYCOMMAND | MF_STRING, cmd, szText);
-    }
-
-    void Text(int cmd, const std::wstring &sText) {
-        Text(cmd, sText.c_str());
-    }
-
-    std::string Text(int cmd) { return GetMenuText(m_hMenu, cmd, MF_BYCOMMAND); }
-
-    std::wstring TextW(int cmd) { return GetMenuTextW(m_hMenu, cmd, MF_BYCOMMAND); }
-
-    void Append(int cmd, const char *szText, bool bEnabled = true) {
+    void Append(int cmd, const char *szText, bool bEnabled = true) const {
         ::AppendMenu(m_hMenu, MF_STRING | (bEnabled ? 0 : MF_DISABLED | MF_GRAYED), cmd, szText);
     }
 
-    void Append(int cmd, LPCWSTR szText, bool bEnabled = true) {
+    void Append(int cmd, LPCWSTR szText, bool bEnabled = true) const {
         ::AppendMenuW(m_hMenu, MF_STRING | (bEnabled ? 0 : MF_DISABLED | MF_GRAYED), cmd, szText);
     }
 
-    void Append(int cmd, const std::string &sText, bool bEnabled = true) {
+    void Append(int cmd, const std::string &sText, bool bEnabled = true) const { Append(cmd, sText.c_str(), bEnabled); }
+
+    void Append(int cmd, const std::wstring &sText, bool bEnabled = true) const {
         Append(cmd, sText.c_str(), bEnabled);
     }
 
-    void Append(int cmd, const std::wstring &sText, bool bEnabled = true) {
-        Append(cmd, sText.c_str(), bEnabled);
-    }
+    void AppendSeparator() const { ::AppendMenu(m_hMenu, MF_SEPARATOR, 0, NULL); }
+    void Delete(int cmd) const { ::DeleteMenu(m_hMenu, cmd, MF_BYCOMMAND); }
+    void DeleteByPos(int pos) const { ::DeleteMenu(m_hMenu, pos, MF_BYPOSITION); }
+    int GetItemCount() const { return ::GetMenuItemCount(m_hMenu); }
 
-    void AppendSeparator() {
-        ::AppendMenu(m_hMenu, MF_SEPARATOR, 0, NULL);
-    }
-
-    void Delete(int cmd) {
-        ::DeleteMenu(m_hMenu, cmd, MF_BYCOMMAND);
-    }
-
-    void DeleteByPos(int pos) {
-        ::DeleteMenu(m_hMenu, pos, MF_BYPOSITION);
-    }
-
-    int GetItemCount() {
-        return ::GetMenuItemCount(m_hMenu);
-    }
-
-    void ClearItems() {
+    void ClearItems() const {
         while (GetItemCount() > 0)
             DeleteByPos(0);
     }
@@ -1554,16 +1085,11 @@ public:
 /////////////////////////////////////////////////////////////////////
 
 class CRegistry {
-    HKEY m_hKey;
-    LONG m_ret;
+    HKEY m_hKey{};
+    LONG m_ret{};
 public:
-    CRegistry() {
-        m_hKey = 0;
-    }
-
-    ~CRegistry() {
-        Close();
-    }
+    CRegistry() {}
+    ~CRegistry() { Close(); }
 
     bool Open(HKEY hKey, const char *szPath);
 
@@ -1574,29 +1100,12 @@ public:
         m_hKey = nullptr;
     }
 
-    bool DeleteValue(const char *szValue) {
-        return RegDeleteValue(m_hKey, szValue) == ERROR_SUCCESS;
-    }
-
-    static bool Delete(HKEY hKey, const char *szPath) {
-        return RegDeleteKey(hKey, szPath) == ERROR_SUCCESS;
-    }
-
-    bool Open(HKEY hKey, const std::string &sPath) {
-        return Open(hKey, sPath.c_str());
-    }
-
-    bool Create(HKEY hKey, const std::string &sPath) {
-        return Create(hKey, sPath.c_str());
-    }
-
-    bool DeleteValue(const std::string &sValue) {
-        return DeleteValue(sValue.c_str());
-    }
-
-    static bool Delete(HKEY hKey, const std::string &sPath) {
-        return Delete(hKey, sPath.c_str());
-    }
+    bool DeleteValue(const char *szValue) const { return RegDeleteValue(m_hKey, szValue) == ERROR_SUCCESS; }
+    static bool Delete(HKEY hKey, const char *szPath) { return RegDeleteKey(hKey, szPath) == ERROR_SUCCESS; }
+    bool Open(HKEY hKey, const std::string &sPath) { return Open(hKey, sPath.c_str()); }
+    bool Create(HKEY hKey, const std::string &sPath) { return Create(hKey, sPath.c_str()); }
+    bool DeleteValue(const std::string &sValue) const { return DeleteValue(sValue.c_str()); }
+    static bool Delete(HKEY hKey, const std::string &sPath) { return Delete(hKey, sPath.c_str()); }
 
     int ReadInt(const char *szKey, int iDef = 0);
 
@@ -1610,9 +1119,7 @@ public:
 
     void WriteStr(const char *szKey, LPCWSTR szValue);
 
-    int ReadInt(const std::string &sKey, int iDef = 0) {
-        return ReadInt(sKey.c_str(), iDef);
-    }
+    int ReadInt(const std::string &sKey, int iDef = 0) { return ReadInt(sKey.c_str(), iDef); }
 
     std::string ReadStr(const std::string &sKey, const std::string &sDef = "") {
         return ReadStr(sKey.c_str(), sDef.c_str());
@@ -1622,29 +1129,12 @@ public:
         return ReadStrW(sKey.c_str(), sDef.c_str());
     }
 
-    void WriteInt(const std::string &sKey, int iValue) {
-        WriteInt(sKey.c_str(), iValue);
-    }
-
-    void WriteStr(const std::string &sKey, const std::string &sValue) {
-        WriteStr(sKey.c_str(), sValue.c_str());
-    }
-
-    void WriteStr(const std::string &sKey, const std::wstring &wsValue) {
-        WriteStr(sKey.c_str(), wsValue.c_str());
-    }
-
-    int ret() const {
-        return m_ret;
-    }
-
-    bool isErrNotFound() const {
-        return m_ret == ERROR_FILE_NOT_FOUND;
-    }
-
-    bool isErrNoAccess() const {
-        return m_ret == ERROR_ACCESS_DENIED;
-    }
+    void WriteInt(const std::string &sKey, int iValue) { WriteInt(sKey.c_str(), iValue); }
+    void WriteStr(const std::string &sKey, const std::string &sValue) { WriteStr(sKey.c_str(), sValue.c_str()); }
+    void WriteStr(const std::string &sKey, const std::wstring &wsValue) { WriteStr(sKey.c_str(), wsValue.c_str()); }
+    int ret() const { return m_ret; }
+    bool isErrNotFound() const { return m_ret == ERROR_FILE_NOT_FOUND; }
+    bool isErrNoAccess() const { return m_ret == ERROR_ACCESS_DENIED; }
 };
 
 /////////////////////////////////////////////////////////////////////
@@ -1654,54 +1144,40 @@ public:
 class CIniFile {
     std::string m_sFile, m_sSection;
 public:
-    CIniFile(const std::string &sFile) {
-        m_sFile = sFile;
-    }
+    CIniFile(const std::string &sFile) { m_sFile = sFile; }
+    void useSection(const std::string &sSection) { m_sSection = sSection; }
 
-    void useSection(const std::string &sSection) {
-        m_sSection = sSection;
-    }
+    void enumKeys(const std::string &sSection, std::set<std::string> &st) const;
 
-    void enumKeys(const std::string &sSection, std::set<std::string> &st);
+    void enumKeys(const std::string &sSection, std::vector<std::string> &v) const;
 
-    void enumKeys(const std::string &sSection, std::vector<std::string> &v);
+    void enumKeysValues(const std::string &sSection, std::map<std::string, std::string> &m) const;
 
-    void enumKeysValues(const std::string &sSection, std::map<std::string, std::string> &m);
-
-    int ReadInt(const char *szKey, int iDef = 0) {
+    int ReadInt(const char *szKey, int iDef = 0) const {
         return (int) GetPrivateProfileInt(m_sSection.c_str(), szKey, iDef, m_sFile.c_str());
     }
 
-    std::string ReadStr(const char *szKey, const char *szDef = "") {
+    std::string ReadStr(const char *szKey, const char *szDef = "") const {
         strbuf sBuf(MAX_PATH);
         DWORD len = GetPrivateProfileStringA(m_sSection.c_str(), szKey, szDef, sBuf.buf(), sBuf.size(),
                                              m_sFile.c_str());
         return sBuf.str(len); // len without ending zero
     }
 
-    void WriteInt(const char *szKey, int iValue) {
-        WriteStr(szKey, itoa(iValue));
-    }
+    void WriteInt(const char *szKey, int iValue) const { WriteStr(szKey, itoa(iValue)); }
 
-    void WriteStr(const char *szKey, const char *szValue) {
+    void WriteStr(const char *szKey, const char *szValue) const {
         WritePrivateProfileStringA(m_sSection.c_str(), szKey, szValue, m_sFile.c_str());
     }
 
-    int ReadInt(const std::string &sKey, int iDef = 0) {
-        return ReadInt(sKey.c_str(), iDef);
-    }
+    int ReadInt(const std::string &sKey, int iDef = 0) const { return ReadInt(sKey.c_str(), iDef); }
 
-    std::string ReadStr(const std::string &sKey, const std::string &sDef = "") {
+    std::string ReadStr(const std::string &sKey, const std::string &sDef = "") const {
         return ReadStr(sKey.c_str(), sDef.c_str());
     }
 
-    void WriteInt(const std::string &sKey, int iValue) {
-        WriteInt(sKey.c_str(), iValue);
-    }
-
-    void WriteStr(const std::string &sKey, const std::string &sValue) {
-        WriteStr(sKey.c_str(), sValue.c_str());
-    }
+    void WriteInt(const std::string &sKey, int iValue) const { WriteInt(sKey.c_str(), iValue); }
+    void WriteStr(const std::string &sKey, const std::string &sValue) const { WriteStr(sKey.c_str(), sValue.c_str()); }
 };
 ///////////////////////////////////////////////////////////
 // ACX
@@ -1807,8 +1283,7 @@ inline void LoadWindowRect(HWND hWnd, const std::string &sSection, int w = 0, in
         if (h) r.setHeight(h);
         if (mode == LEFTTOP_CENTER) {
             CRect r2;
-            HWND hParent = GetParent(hWnd);
-            if (hParent)
+            if (HWND hParent = GetParent(hWnd))
                 GetWindowRect(hParent, &r2);
             else
                 r2 = CRect(0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
@@ -1846,8 +1321,7 @@ inline void LoadWindowPlacement(HWND hWnd, const std::string &sSection, int w = 
         if (h) wp.setHeight(h);
         if (mode == LEFTTOP_CENTER) {
             CRect r2;
-            HWND hParent = GetParent(hWnd);
-            if (hParent)
+            if (HWND hParent = GetParent(hWnd))
                 GetWindowRect(hParent, &r2);
             else
                 r2 = CRect(0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));

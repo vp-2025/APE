@@ -111,7 +111,7 @@ static void copyLine(CSciWrapper& src, CFindResult& res, bool bAnsi, int tabWidt
 	bool bCut = false;
 	if( sLine.size() > MAX_LINE_LEN ) {
 		size_t len = MAX_LINE_LEN;
-		while( !bAnsi && len > 0 && ((unsigned char)sLine[len] & 0xC0) == 0x80 ) // don't cut a utf-8 char
+		while( !bAnsi && len > 0 && ((unsigned char)sLine[len] & 0xC0) == 0x80 ) // don't cut an utf-8 char
 			len--;
 		sLine.resize(len);
 		bCut = true;
@@ -139,8 +139,8 @@ static void copyLine(CSciWrapper& src, CFindResult& res, bool bAnsi, int tabWidt
 		cuts.push_back(clampN(m.offset - trim));
 		cuts.push_back(clampN(m.offset - trim + m.len));
 	}
-	std::sort(cuts.begin(), cuts.end());
-	cuts.erase(std::unique(cuts.begin(), cuts.end()), cuts.end());
+	ranges::sort(cuts);
+	cuts.erase(ranges::unique(cuts).begin(), cuts.end());
 	vector<int> colOf(n + 1, 0); // byte -> char, at the cuts
 	for( size_t k = 0; k + 1 < cuts.size(); k++ ) {
 		int a = cuts[k], b = cuts[k + 1];
@@ -316,7 +316,7 @@ int CFindResults::textX(HDC hDC, const RECT& r, const CFindResult& res) const {
 /////////////////////////////////////////////////////////////////////
 // the navigation
 
-const CFindResult* CFindResults::GetCurResult(int& iMatch) {
+const CFindResult* CFindResults::GetCurResult(int& iMatch) const {
 	iMatch = -1;
 	int row = curRow();
 	if( row < 0 || row >= (int)m_rows.size() || m_rows[row].type != rowResult )
@@ -517,10 +517,10 @@ int CFindResults::matchFromX(int row, int x) {
 // the selected rows: the selection color (strong with one readable text color if the list has the focus);
 // the matches keep their background
 void CFindResults::drawRow(HDC hDC, int row) {
-	RECT r, rc;
+	RECT r;
 	if( row < 0 || row >= (int)m_rows.size() || !m_list.GetItemRect(row, r) )
 		return;
-	rc = m_list.GetClientRect();
+	RECT rc = m_list.GetClientRect();
 	r.right = max(r.right, rc.right);
 	const CResultsLook& look = *m_pLook;
 	bool bFocus = m_list.hasFocus();
@@ -593,13 +593,11 @@ void CFindResults::drawRow(HDC hDC, int row) {
 		fill(r1, back);
 		IntersectClipRect(hDC, r1.left, r1.top, r1.right, r1.bottom);
 		forRuns(hDC, res, textX(hDC, r, res), [&](const wchar_t* s, int len, int x, int cx, const CStyleAttr& a, int iMatch) {
-			COLORREF b, f;
-			if( iMatch >= 0 && look.match.bBack ) { // the colors of the editor on the Match background
-				b = look.match.back;
+			COLORREF b = a.bBack && !bSel ? a.back : back; // the background of the run without the match
+			COLORREF f = foreSel != noColor ? foreSel : a.fore;
+			if( iMatch >= 0 && look.match.bBack ) { // the Match background at 50 % over it, the colors of the editor
+				b = CTheme::mix(look.match.back, b, 50);
 				f = a.fore;
-			} else {
-				b = a.bBack && !bSel ? a.back : back;
-				f = foreSel != noColor ? foreSel : a.fore;
 			}
 			text(x, s, len, cx, f, b);
 			return x + cx < r1.right;
@@ -608,7 +606,7 @@ void CFindResults::drawRow(HDC hDC, int row) {
 	RestoreDC(hDC, saved);
 }
 
-LRESULT CFindResults::onCustomDraw(NMLVCUSTOMDRAW* pCD) {
+LRESULT CFindResults::onCustomDraw(const NMLVCUSTOMDRAW* pCD) {
 	switch( pCD->nmcd.dwDrawStage ) {
 	case CDDS_PREPAINT:
 		return CDRF_NOTIFYITEMDRAW;

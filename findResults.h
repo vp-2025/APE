@@ -94,7 +94,8 @@ class CFindResults {
 	void setCollapsed(int iFile, bool bCollapse);
 	void fitColumns() const;              // the column 1 takes the rest of the width
 	int lineNoWidth() const;
-	int glyphX(const RECT& r);      // the file rows: the x of the fold glyph, in the column 0
+
+	static int glyphX(const RECT& r);      // the file rows: the x of the fold glyph, in the column 0
 	static constexpr int maxIndent = 40; // columns: a deeper line is not moved further
 	int resultX(const RECT& r) const; // the result rows: the x of the text, indented from the path of the file rows
 	int indentOf(const CFindResult& res) const; // the shown indent in columns: relative to its file, limited
@@ -142,7 +143,7 @@ public:
 
 	int curRow() const { return m_list.hWnd() ? m_list.GetFocusedItem() : -1; }
 	// result of the focused row, or nullptr; iMatch is the clicked match or the first one
-	const CFindResult* GetCurResult(int& iMatch);
+	const CFindResult* GetCurResult(int& iMatch) const;
 	// focuses the next/prev result row (expands its file); false if there is none
 	bool SelectNext(bool bNext);
 	// true if the focused result is not the one shown last time
@@ -163,7 +164,7 @@ public:
 	void SelectAll();
 
 	bool isFilling() const { return m_bFilling; }
-	LRESULT onCustomDraw(NMLVCUSTOMDRAW* pCD);
+	LRESULT onCustomDraw(const NMLVCUSTOMDRAW* pCD);
 	void onGetDispInfo(NMLVDISPINFOW* pDI);
 	void PopupPoint(int& x, int &y) const;
 };

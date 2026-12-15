@@ -12,8 +12,7 @@ CScaleDPI g_dpi;
 void CenterWindow(HWND hWnd) {
     CRect r, rP;
     GetWindowRect(hWnd, &r);
-    HWND hParent = GetParent(hWnd);
-    if (hParent) {
+    if (HWND hParent = GetParent(hWnd)) {
         GetWindowRect(hParent, &rP);
     } else {
         rP.right = GetSystemMetrics(SM_CXSCREEN);
@@ -54,7 +53,7 @@ void CFont::CreateFont(int weight) {
 // ctrls
 /////////////////////////////////////////////////////////////////////
 
-void CWindow::ModifyStyle(int idx, DWORD dwRemove, DWORD dwAdd) {
+void CWindow::ModifyStyle(int idx, DWORD dwRemove, DWORD dwAdd) const {
     DWORD dwStyle = ::GetWindowLong(m_hWnd, idx);
     DWORD dwNewStyle = (dwStyle & ~dwRemove) | dwAdd;
     if (dwStyle != dwNewStyle)
@@ -89,21 +88,21 @@ bool CComboBox::Create(HWND hParent, int x, int y, int w, int h, WORD id, DWORD 
     return m_hWnd != 0;
 }
 
-string CComboBox::GetString(int idx) {
+string CComboBox::GetString(int idx) const {
     int len = (int) SendMessage(CB_GETLBTEXTLEN, idx) + 1;
     strbuf sBuf(len); // len excluding ending zero
     len = SendMessageA(CB_GETLBTEXT, idx, (LPARAM) sBuf.buf());
     return sBuf.str(len); // len without ending zero
 }
 
-wstring CComboBox::GetStringW(int idx) {
+wstring CComboBox::GetStringW(int idx) const {
     int len = (int) SendMessage(CB_GETLBTEXTLEN, idx) + 1;
     wstrbuf sBuf(len); // len excluding ending zero
     len = SendMessageW(CB_GETLBTEXT, idx, (LPARAM) sBuf.buf());
     return sBuf.str(len); // len without ending zero
 }
 
-void CComboBox::SetupComboEx(LPARAM id) {
+void CComboBox::SetupComboEx(LPARAM id) const {
     for (int i = 0; i < GetCount(); i++)
         if (GetItemData(i) == id) {
             SetCurSel(i);
@@ -111,7 +110,7 @@ void CComboBox::SetupComboEx(LPARAM id) {
         }
 }
 
-void CComboBox::UpdateMRU(int cnt, LPARAM data) {
+void CComboBox::UpdateMRU(int cnt, LPARAM data) const {
     wstring s = GetTextW();
     int idx = FindString(s);
     if (idx == 0) {
@@ -126,7 +125,7 @@ void CComboBox::UpdateMRU(int cnt, LPARAM data) {
         DeleteString(GetCount() - 1);
 }
 
-void CComboBox::LoadCombo(const string &sSection) {
+void CComboBox::LoadCombo(const string &sSection) const {
     Clear();
     CRegistry reg;
     if (!reg.Open(g_hKey, g_szPath + sSection))
@@ -139,7 +138,7 @@ void CComboBox::LoadCombo(const string &sSection) {
     }
 }
 
-void CComboBox::SaveCombo(const string &sSection) {
+void CComboBox::SaveCombo(const string &sSection) const {
     CRegistry reg;
     if (!reg.Create(g_hKey, g_szPath + sSection))
         return;
@@ -159,14 +158,14 @@ void CComboBox::SaveCombo(const string &sSection) {
 
 /////////////////////////////////////////////////////////////////////
 
-void CCheckBox::GetCheck(int &is, int &b) {
+void CCheckBox::GetCheck(int &is, int &b) const {
     int k = (int) SendMessage(BM_GETCHECK);
     is = k == BST_INDETERMINATE ? 0 : 1;
     b = k == BST_CHECKED ? 1 : 0;
 }
 
-void CCheckBox::SetCheck(int is, int b) {
-    int k = 0;
+void CCheckBox::SetCheck(int is, int b) const {
+    int k;
     if (!is)
         k = BST_INDETERMINATE;
     else if (b)
@@ -256,7 +255,7 @@ void CReBar::Create(HWND hParent) {
     SendMessage(RB_SETBARINFO, 0, (LPARAM) &rbi);
 }
 
-void CReBar::addBand(CWindow &wnd) {
+void CReBar::addBand(const CWindow &wnd) const {
     REBARBANDINFO rbbi = {0};
     rbbi.cbSize = sizeof(rbbi);
     rbbi.fMask = RBBIM_STYLE | RBBIM_CHILD | RBBIM_CHILDSIZE;
@@ -278,7 +277,7 @@ bool CTreeCtrl::Create(HWND hParent, DWORD dwStyleAdd) {
     return m_hWnd != NULL;
 }
 
-HTREEITEM CTreeCtrl::InsertItem(HTREEITEM hParent, const char *sz, void *data) {
+HTREEITEM CTreeCtrl::InsertItem(HTREEITEM hParent, const char *sz, void *data) const {
     TVINSERTSTRUCT is = {0};
     is.hParent = hParent;
     is.hInsertAfter = 0;
@@ -347,8 +346,8 @@ bool CListCtrl::CreateEx(HWND hParent, DWORD dwStyle, DWORD dwStyleEx) {
     return m_hWnd != nullptr;
 }
 
-int CListCtrl::InsertItem(int idx, const char *sz, void *data, int img) {
-    LVITEM li = {0};
+int CListCtrl::InsertItem(int idx, const char *sz, void *data, int img) const {
+    LVITEM li = {};
     li.iItem = idx;
     li.iSubItem = 0;
     li.pszText = (char *) sz;
@@ -364,8 +363,8 @@ int CListCtrl::InsertItem(int idx, const char *sz, void *data, int img) {
     return SendMessage(LVM_INSERTITEMA, 0, (LPARAM) &li);
 }
 
-int CListCtrl::InsertItem(int idx, const wchar_t *sz, void *data, int img) {
-    LVITEMW li = {0};
+int CListCtrl::InsertItem(int idx, const wchar_t *sz, void *data, int img) const {
+    LVITEMW li = {};
     li.iItem = idx;
     li.iSubItem = 0;
     li.pszText = (wchar_t *) sz;
@@ -381,8 +380,8 @@ int CListCtrl::InsertItem(int idx, const wchar_t *sz, void *data, int img) {
     return SendMessage(LVM_INSERTITEMW, 0, (LPARAM) &li);
 }
 
-void CListCtrl::InsertColumn(int idx, LPCSTR szName, int width, bool bCenter) {
-    LVCOLUMN lvc = {0};
+void CListCtrl::InsertColumn(int idx, LPCSTR szName, int width, bool bCenter) const {
+    LVCOLUMN lvc = {};
     lvc.mask = LVCF_TEXT | LVCF_WIDTH;
     lvc.pszText = (char *) szName;
     lvc.cx = width;
@@ -424,7 +423,7 @@ bool CTabCtrl::Create(HWND hParent, DWORD dwStyleAdd) {
     return m_hWnd != NULL;
 }
 
-int CTabCtrl::InsertItem(const string &sText, int iImage) {
+int CTabCtrl::InsertItem(const string &sText, int iImage) const {
     TCITEMA ti{};
     ti.mask = TCIF_TEXT | TCIF_IMAGE;
     ti.pszText = (char *) sText.c_str();
@@ -432,7 +431,7 @@ int CTabCtrl::InsertItem(const string &sText, int iImage) {
     return SendMessage(TCM_INSERTITEMA, (WPARAM) TabCtrl_GetItemCount(m_hWnd), (LPARAM) &ti);
 }
 
-int CTabCtrl::InsertItem(const wstring &sText, int iImage) {
+int CTabCtrl::InsertItem(const wstring &sText, int iImage) const {
     TCITEMW ti{};
     ti.mask = TCIF_TEXT | TCIF_IMAGE;
     ti.pszText = (wchar_t *) sText.c_str();
@@ -440,7 +439,7 @@ int CTabCtrl::InsertItem(const wstring &sText, int iImage) {
     return SendMessage(TCM_INSERTITEMW, (WPARAM) TabCtrl_GetItemCount(m_hWnd), (LPARAM) &ti);
 }
 
-void CTabCtrl::UpdateItem(int index, const string &sText, int iImage) {
+void CTabCtrl::UpdateItem(int index, const string &sText, int iImage) const {
     TCITEMA ti{};
     ti.mask = TCIF_TEXT | TCIF_IMAGE;
     ti.pszText = (char *) sText.c_str();
@@ -448,7 +447,7 @@ void CTabCtrl::UpdateItem(int index, const string &sText, int iImage) {
     SetItem(index, &ti);
 }
 
-void CTabCtrl::UpdateItem(int index, const wstring &sText, int iImage) {
+void CTabCtrl::UpdateItem(int index, const wstring &sText, int iImage) const {
     TCITEMW ti{};
     ti.mask = TCIF_TEXT | TCIF_IMAGE;
     ti.pszText = (wchar_t *) sText.c_str();
@@ -520,11 +519,9 @@ ATOM CSplitter::RegisterClass(HINSTANCE hInst) {
 }
 
 LRESULT CALLBACK CSplitter::WndProcStatic(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
-    auto *pThis = (CSplitter *) GetWindowLongPtr(hWnd, GWLP_USERDATA);
-    if (pThis)
+    if (auto *pThis = (CSplitter *) GetWindowLongPtr(hWnd, GWLP_USERDATA))
         return pThis->WndProc(message, wParam, lParam);
-    else
-        return DefWindowProc(hWnd, message, wParam, lParam);
+    return DefWindowProc(hWnd, message, wParam, lParam);
 }
 
 bool CSplitter::Create(HWND hParent) {
@@ -553,7 +550,7 @@ public:
         ::ReleaseDC(hWnd, hDC);
     }
 
-    void line(int x1, int y1, int x2, int y2) {
+    void line(int x1, int y1, int x2, int y2) const {
         ::MoveToEx(hDC, x1, y1, 0);
         ::LineTo(hDC, x2, y2);
     }
@@ -681,7 +678,7 @@ void CRegistry::WriteStr(LPCSTR szValue, LPCWSTR szVal) {
                            (int) (wcslen(szVal) + 1) * sizeof(wchar_t));
 }
 
-void CIniFile::enumKeys(const string &sSection, set <string> &st) {
+void CIniFile::enumKeys(const string &sSection, set <string> &st) const {
     strbuf sBuf(32767);
     int len = (int) GetPrivateProfileSectionA(sSection.c_str(), sBuf.buf(), sBuf.size(), m_sFile.c_str());
     vector <string> v;
@@ -694,7 +691,7 @@ void CIniFile::enumKeys(const string &sSection, set <string> &st) {
     }
 }
 
-void CIniFile::enumKeys(const string &sSection, vector <string> &vec) {
+void CIniFile::enumKeys(const string &sSection, vector <string> &vec) const {
     strbuf sBuf(32767);
     int len = (int) GetPrivateProfileSectionA(sSection.c_str(), sBuf.buf(), sBuf.size(), m_sFile.c_str());
     vector <string> v;
@@ -707,7 +704,7 @@ void CIniFile::enumKeys(const string &sSection, vector <string> &vec) {
     }
 }
 
-void CIniFile::enumKeysValues(const string &sSection, map <string, string> &m) {
+void CIniFile::enumKeysValues(const string &sSection, map <string, string> &m) const {
     strbuf sBuf(32767);
     int len = (int) GetPrivateProfileSectionA(sSection.c_str(), sBuf.buf(), sBuf.size(), m_sFile.c_str());
     vector <string> v;
