@@ -730,8 +730,8 @@ void HyperlinkClick( CSciWrapper& sci, int pos )
 {
 	int style = sci.GetStyleAt(pos); // link has style 3 or 6; so we can use styling
 	int p1 = pos, p2 = pos;
-	for( ; p1>=0 && sci.GetStyleAt(p1)==style; --p1 );
-	for( ; p2<sci.GetLength() && sci.GetStyleAt(p2)==style; ++p2 );
+	while (p1 >= 0 && sci.GetStyleAt(p1) == style) --p1;
+	while (p2 < sci.GetLength() && sci.GetStyleAt(p2) == style) ++p2;
 	string s = sci.GetTextRange(p1+1,p2);
 	if ( s.empty() ) return;
 	if( (GetAsyncKeyState(VK_CONTROL)&0x8000)!=0 )
@@ -1867,9 +1867,10 @@ LRESULT CALLBACK CEditor::WndProcStatic(HWND hWnd, UINT msg, WPARAM wParam, LPAR
 
 /////////////////////////////////////////////////////////////////////
 
-bool CEditor::FileOpen( const string& sFile, bool bNew, int idx, int top, int pos ) {
+bool CEditor::FileOpen( const string& sFileIn, bool bNew, int idx, int top, int pos ) {
 	ASSERT(m_tabs.GetItemCount() == m_vTabs.size() );
 
+	const string sFile = bNew ? sFileIn : NormalizePath(sFileIn); // the same file is found, however it is written
 	if( !bNew ) {
 		if( !IsFileExists(sFile) ) {
 			UpdateStatusText( "Can't open: "+sFile );

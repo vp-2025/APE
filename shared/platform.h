@@ -124,7 +124,8 @@ bool LoadTextFromFile(const std::string& szFile, std::string& sText);
 std::string LoadTextFromResource(const char* szResID);
 
 void EnsureFilePath(std::string& sFile, std::string sPath = ""); // if file has no path, then CurDir is used
-bool EqualsFilePath(std::string sFile1, std::string sFile2);
+std::string NormalizePath(const std::string& sFile); // full path, ".." resolved, "\\", the case as on the disk
+bool EqualsFilePath(std::string sFile1, std::string sFile2); // the normalized paths, case-insensitive
 
 bool CreateProcess(const std::string& s);
 bool CreateProcessW(const std::wstring& s);

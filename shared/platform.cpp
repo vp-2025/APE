@@ -182,10 +182,37 @@ void EnsureFilePath(string& sFile, string sPath) {
     sFile = sPath + sFile;
 }
 
+// absolute, "/" -> "\\", "." and ".." resolved, the case of the existing dirs and file as on the disk
+// (also short 8.3 names -> long ones), the drive letter upper case; a non-existing path keeps its case
+string NormalizePath(const string& sFile) {
+    if( sFile.empty() )
+        return sFile;
+    wstring ws = utf2w(sFile);
+    for( auto& c : ws )
+        if( c == L'/' )
+            c = L'\\';
+    auto call = [](auto fn, const wstring& wsIn) { // the buffer grows for long paths
+        wstring wsOut(MAX_PATH, L'\0');
+        DWORD n = fn(wsIn.c_str(), wsOut.data(), (DWORD)wsOut.size());
+        if( n >= wsOut.size() ) {
+            wsOut.resize(n);
+            n = fn(wsIn.c_str(), wsOut.data(), (DWORD)wsOut.size());
+        }
+        if( n == 0 || n >= wsOut.size() )
+            return wsIn;
+        wsOut.resize(n);
+        return wsOut;
+    };
+    ws = call([](LPCWSTR in, LPWSTR out, DWORD size) { return ::GetFullPathNameW(in, size, out, nullptr); }, ws);
+    ws = call([](LPCWSTR in, LPWSTR out, DWORD size) { return ::GetLongPathNameW(in, out, size); }, ws);
+    if( ws.size() >= 2 && ws[1] == L':' )
+        ws[0] = (wchar_t)towupper(ws[0]);
+    return w2utf(ws);
+}
+
 bool EqualsFilePath(string sFile1, string sFile2) {
-    replaceStr(sFile1, "/", "\\");
-    replaceStr(sFile2, "/", "\\");
-    return equalsTo(sFile1, sFile2);
+    wstring ws1 = utf2w(NormalizePath(sFile1)), ws2 = utf2w(NormalizePath(sFile2));
+    return ::CompareStringOrdinal(ws1.c_str(), -1, ws2.c_str(), -1, TRUE) == CSTR_EQUAL; // ignoreCase
 }
 
 bool CreateProcess(const string& s) {
