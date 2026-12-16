@@ -13,7 +13,8 @@
 //    140 | the other foo
 // the text of a result row is a copy of the source line, taken by the search, with the styles of its editor
 // (colors, backgrounds, bold, italic, like the outline and the table); the matches get the Match style of the results;
-// so in files every file with a match is opened in the editor: it is styled by its lexer
+// in files a file, which isn't opened in the editor, is loaded into a hidden editor and styled by its lexer;
+// it is opened in the editor by a click on its result
 // a result row shows/opens the file in the editor
 // CResultsTabs: every search can have its own tab, the caption is the search string
 
