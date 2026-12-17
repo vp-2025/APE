@@ -5,6 +5,7 @@
 #include "lang.h"
 #include "shared/platform.h"
 #include <algorithm>
+#include <numeric>
 
 #define MAX_LINE_LEN 512 // longer source lines are cut
 
@@ -66,6 +67,9 @@ void CFindResults::Clear() {
 	m_files.clear();
 	m_results.clear();
 	m_rows.clear();
+	m_order.clear();
+	m_folders.clear();
+	m_bFolders = false;
 	m_clickRow = -1;
 	ResetShown();
 	m_list.SetItemCountEx(0);
@@ -97,6 +101,7 @@ void CFindResults::Begin() {
 	m_cntMatches = m_cntFiles = 0;
 	m_cntAllFiles = -1;
 	m_bHeaders = false;
+	m_sDir.clear();
 }
 
 // the source line as shown, with its styles and the columns of its matches
@@ -167,9 +172,10 @@ static void copyLine(CSciWrapper& src, CFindResult& res, bool bAnsi, int tabWidt
 
 void CFindResults::AddFile(CSciWrapper& src, HWND hSci, const string& sFile, const vector<Sci_CharacterRange>& ranges,
 		bool bHeader) {
-	if( ranges.empty() )
+	if( ranges.empty() && !bHeader ) // in files: a file without matches has its row "path (0)"
 		return;
-	m_cntFiles++;
+	if( !ranges.empty() )
+		m_cntFiles++;
 	m_cntMatches += (int)ranges.size();
 	if( bHeader )
 		m_bHeaders = true;
@@ -184,6 +190,20 @@ void CFindResults::AddFile(CSciWrapper& src, HWND hSci, const string& sFile, con
 	file.cntMatches = (int)ranges.size();
 	file.bHeader = bHeader;
 	file.bCollapsed = false;
+	if( bHeader ) { // its folder: the files of a folder are searched one after another, so from the last folder back
+		size_t slash = sFile.find_last_of("\\/");
+		string sDir = slash == string::npos ? string() : sFile.substr(0, slash);
+		auto it = ranges::find_if(m_folders.rbegin(), m_folders.rend(),
+				[&](const CFindFolder& f) { return _stricmp(f.sDir.c_str(), sDir.c_str()) == 0; });
+		if( it == m_folders.rend() ) {
+			m_folders.push_back({sDir});
+			file.iFolder = (int)m_folders.size() - 1;
+		} else
+			file.iFolder = (int)(m_folders.rend() - it) - 1;
+		m_folders[file.iFolder].cntMatches += (int)ranges.size();
+		if( !ranges.empty() )
+			m_folders[file.iFolder].cntFiles++;
+	}
 	readAttrs(src.hWnd(), file.attrs);
 
 	// group the matches by lines
@@ -195,6 +215,8 @@ void CFindResults::AddFile(CSciWrapper& src, HWND hSci, const string& sFile, con
 		m_results.back().matches.push_back({(int)r.cpMin - lineStart, (int)(r.cpMax - r.cpMin), -1, -1});
 	}
 	file.cnt = (int)m_results.size() - file.first;
+	if( !file.cnt )
+		return;
 
 	// the lexer styles only the shown part of the editor: up to the last match
 	src.ColorizeTo(src.GetLineEndPosition(m_results.back().line));
@@ -218,12 +240,85 @@ void CFindResults::End(const string& sTitle) {
 	RedrawWindow(m_list.hWnd(), nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME);
 }
 
+void CFindResults::sortFiles() {
+	m_order.resize(m_files.size());
+	std::iota(m_order.begin(), m_order.end(), 0);
+	if( !m_bHeaders )
+		return;
+	if( m_sort == sortName || m_sort == sortExt ) { // case-insensitive: [the extension,] the name, the path
+		vector<wstring> exts, names, paths;
+		for( const auto& f : m_files ) {
+			paths.push_back(utf2w(f.sFile));
+			names.push_back(utf2w(ExtractFileName(f.sFile)));
+			size_t dot = names.back().rfind(L'.');
+			exts.push_back(dot == wstring::npos ? wstring() : names.back().substr(dot + 1)); // no extension: first
+		}
+		bool bExt = m_sort == sortExt;
+		ranges::stable_sort(m_order, [&](int a, int b) {
+			int c = bExt ? _wcsicmp(exts[a].c_str(), exts[b].c_str()) : 0;
+			if( !c )
+				c = _wcsicmp(names[a].c_str(), names[b].c_str());
+			return c ? c < 0 : _wcsicmp(paths[a].c_str(), paths[b].c_str()) < 0;
+		});
+	} else
+	if( m_sort == sortCount ) // the most matches first; the same count: as found
+		ranges::stable_sort(m_order, [this](int a, int b) { return m_files[a].cntMatches > m_files[b].cntMatches; });
+
+	// grouped by the folders (the order of the files in a folder is kept): as found, by the path, by the count
+	vector<int> folders(m_folders.size());
+	std::iota(folders.begin(), folders.end(), 0);
+	if( m_sort == sortName || m_sort == sortExt ) {
+		vector<wstring> dirs;
+		for( const auto& f : m_folders )
+			dirs.push_back(utf2w(f.sDir));
+		ranges::stable_sort(folders, [&](int a, int b) { return _wcsicmp(dirs[a].c_str(), dirs[b].c_str()) < 0; });
+	} else
+	if( m_sort == sortCount )
+		ranges::stable_sort(folders, [this](int a, int b) { return m_folders[a].cntMatches > m_folders[b].cntMatches; });
+	vector<int> rank(m_folders.size());
+	for( int k = 0; k < (int)folders.size(); k++ )
+		rank[folders[k]] = k;
+	ranges::stable_sort(m_order, [&](int a, int b) {
+		int fa = m_files[a].iFolder, fb = m_files[b].iFolder;
+		return (fa >= 0 ? rank[fa] : -1) < (fb >= 0 ? rank[fb] : -1);
+	});
+}
+
+void CFindResults::SetView(int sort, bool bShowEmpty) {
+	if( sort == m_sort && bShowEmpty == m_bShowEmpty )
+		return;
+	m_sort = sort;
+	m_bShowEmpty = bShowEmpty;
+	if( !m_list.hWnd() || m_bFilling )
+		return;
+	sortFiles();
+	refold();
+}
+
 void CFindResults::rebuildRows(bool bNew) {
+	if( m_order.size() != m_files.size() )
+		sortFiles();
 	m_rows.clear();
 	m_clickRow = -1;
 	m_rows.push_back({rowTitle, 0});
-	for( int i = 0; i < (int)m_files.size(); i++ ) {
+	int cntShown = 0;
+	for( int i = 0; i < (int)m_files.size(); i++ )
+		if( m_files[i].bHeader && isFileShown(i) )
+			cntShown++;
+	m_bFolders = cntShown > 1;
+	int iFolder = -1; // of the last folder row
+	for( int i : m_order ) {
+		if( !isFileShown(i) )
+			continue;
 		const CFindFile& file = m_files[i];
+		if( m_bFolders && file.iFolder >= 0 ) {
+			if( file.iFolder != iFolder ) {
+				iFolder = file.iFolder;
+				m_rows.push_back({rowFolder, iFolder});
+			}
+			if( m_folders[iFolder].bCollapsed )
+				continue;
+		}
 		if( file.bHeader )
 			m_rows.push_back({rowFile, i});
 		if( !file.bHeader || !file.bCollapsed )
@@ -295,7 +390,7 @@ int CFindResults::glyphX(const RECT& r) {
 }
 
 int CFindResults::resultX(const RECT& r) const {
-	return r.left + m_list.GetColumnWidth(0) + g_dpi.scale(6 + 16); // pad as the list view + the indent
+	return r.left + m_list.GetColumnWidth(0) + g_dpi.scale(6) + levelW() * (m_bFolders ? 2 : 1); // pad as the list view + the indent
 }
 
 int CFindResults::indentOf(const CFindResult& res) const {
@@ -327,20 +422,41 @@ const CFindResult* CFindResults::GetCurResult(int& iMatch) const {
 }
 
 bool CFindResults::SelectNext(bool bNext) {
+	// the results in the shown order of the files
+	if( m_order.size() != m_files.size() )
+		sortFiles();
+	vector<int> seq; // in m_results
+	vector<int> fileStart(m_files.size(), 0), folderStart(m_folders.size(), -1); // in seq
+	seq.reserve(m_results.size());
+	for( int f : m_order ) {
+		fileStart[f] = (int)seq.size();
+		if( int iFolder = m_files[f].iFolder; iFolder >= 0 && folderStart[iFolder] < 0 )
+			folderStart[iFolder] = (int)seq.size();
+		for( int r = m_files[f].first; r < m_files[f].first + m_files[f].cnt; r++ )
+			seq.push_back(r);
+	}
 	int row = curRow();
-	int target; // in m_results
+	int k; // in seq
 	if( row < 0 || row >= (int)m_rows.size() || m_rows[row].type == rowTitle )
-		target = bNext ? 0 : -1;
+		k = bNext ? 0 : -1;
+	else
+	if( m_rows[row].type == rowFolder )
+		k = folderStart[m_rows[row].idx] - (bNext ? 0 : 1);
 	else
 	if( m_rows[row].type == rowFile )
-		target = m_files[m_rows[row].idx].first - (bNext ? 0 : 1);
+		k = fileStart[m_rows[row].idx] - (bNext ? 0 : 1);
 	else
-		target = m_rows[row].idx + (bNext ? 1 : -1);
-	if( target < 0 || target >= (int)m_results.size() )
+		k = (int)(ranges::find(seq, m_rows[row].idx) - seq.begin()) + (bNext ? 1 : -1);
+	if( k < 0 || k >= (int)seq.size() )
 		return false;
+	int target = seq[k]; // in m_results
 	CFindFile& file = m_files[m_results[target].iFile];
-	if( file.bHeader && file.bCollapsed ) { // the result is shown: its file is expanded
+	bool bFolded = file.bHeader && file.bCollapsed;
+	CFindFolder* pFolder = m_bFolders && file.iFolder >= 0 ? &m_folders[file.iFolder] : nullptr;
+	if( bFolded || (pFolder && pFolder->bCollapsed) ) { // the result is shown: its file and its folder are expanded
 		file.bCollapsed = false;
+		if( pFolder )
+			pFolder->bCollapsed = false;
 		bool bFilling = m_bFilling;
 		m_bFilling = true;
 		rebuildRows();
@@ -364,65 +480,110 @@ bool CFindResults::isNewResult() {
 /////////////////////////////////////////////////////////////////////
 // the folding
 
-void CFindResults::setCollapsed(int iFile, bool bCollapse) {
-	if( iFile < 0 || iFile >= (int)m_files.size() || !m_files[iFile].bHeader || m_files[iFile].bCollapsed == bCollapse )
-		return;
-	m_files[iFile].bCollapsed = bCollapse;
-	// the focused row is kept, or the file row of a hidden result
+bool CFindResults::foldTarget(int row, int& type, int& idx) const {
+	if( row < 0 || row >= (int)m_rows.size() )
+		return false;
+	const CRow& r = m_rows[row];
+	if( r.type == rowFolder || r.type == rowFile ) {
+		type = r.type;
+		idx = r.idx;
+		return true;
+	}
+	int iFile = fileOfRow(row);
+	if( iFile < 0 )
+		return false;
+	type = rowFile;
+	idx = iFile;
+	return true;
+}
+
+void CFindResults::refold() {
 	int row = curRow();
 	CRow key = row >= 0 && row < (int)m_rows.size() ? m_rows[row] : CRow{rowTitle, 0};
 	bool bFilling = m_bFilling;
 	m_bFilling = true;
 	rebuildRows();
 	int rowNew = rowOf(key.type, key.idx);
-	if( rowNew < 0 && key.type == rowResult )
-		rowNew = rowOf(rowFile, m_results[key.idx].iFile);
-	selectRow(rowNew);
+	if( rowNew < 0 && key.type == rowResult ) { // a hidden result: its file row, else its folder row
+		key = {rowFile, m_results[key.idx].iFile};
+		rowNew = rowOf(key.type, key.idx);
+	}
+	if( rowNew < 0 && key.type == rowFile && m_files[key.idx].iFolder >= 0 )
+		rowNew = rowOf(rowFolder, m_files[key.idx].iFolder);
+	selectRow(rowNew >= 0 ? rowNew : 0); // a hidden file without a folder row: the title
 	m_bFilling = bFilling;
+}
+
+void CFindResults::setCollapsed(int type, int idx, bool bCollapse) {
+	if( type == rowFolder ? idx < 0 || idx >= (int)m_folders.size()
+			: idx < 0 || idx >= (int)m_files.size() || !m_files[idx].bHeader )
+		return;
+	bool& bCollapsed = type == rowFolder ? m_folders[idx].bCollapsed : m_files[idx].bCollapsed;
+	if( bCollapsed == bCollapse )
+		return;
+	bCollapsed = bCollapse;
+	refold();
 }
 
 bool CFindResults::ToggleFoldAtCaret() {
 	int row = curRow();
-	if( !isFileRow(row) )
+	if( !isFoldRow(row) )
 		return false;
-	int iFile = m_rows[row].idx;
-	setCollapsed(iFile, !m_files[iFile].bCollapsed);
+	CRow r = m_rows[row];
+	setCollapsed(r.type, r.idx, !isCollapsed(r.type, r.idx));
 	return true;
 }
 
 bool CFindResults::FoldCur(int mode) {
-	int iFile = fileOfRow(curRow());
-	if( iFile < 0 )
+	int type, idx;
+	if( !foldTarget(curRow(), type, idx) )
 		return false;
-	setCollapsed(iFile, mode == 0 ? !m_files[iFile].bCollapsed : mode == 1);
+	setCollapsed(type, idx, mode == 0 ? !isCollapsed(type, idx) : mode == 1);
 	return true;
 }
 
 int CFindResults::FoldState() const {
-	int iFile = fileOfRow(curRow());
-	return iFile < 0 ? -1 : m_files[iFile].bCollapsed ? 0 : 1;
+	int type, idx;
+	if( !foldTarget(curRow(), type, idx) )
+		return -1;
+	return isCollapsed(type, idx) ? 0 : 1;
 }
 
+// the folders and the files
 void CFindResults::FoldAll(int mode) {
 	if( !m_bHeaders || m_files.empty() )
 		return;
-	bool bCollapse = mode == 0 ? !m_files[0].bCollapsed : mode == 1;
-	int row = curRow();
-	CRow key = row >= 0 && row < (int)m_rows.size() ? m_rows[row] : CRow{rowTitle, 0};
+	if( m_order.size() != m_files.size() )
+		sortFiles();
+	const CFindFile& first = m_files[m_order[0]]; // toggle: as the first row
+	bool bCollapsed = m_bFolders && first.iFolder >= 0 ? m_folders[first.iFolder].bCollapsed : first.bCollapsed;
+	bool bCollapse = mode == 0 ? !bCollapsed : mode == 1;
 	for( auto& file : m_files )
 		file.bCollapsed = bCollapse;
-	bool bFilling = m_bFilling;
-	m_bFilling = true;
-	rebuildRows();
-	int rowNew = rowOf(key.type, key.idx);
-	if( rowNew < 0 && key.type == rowResult )
-		rowNew = rowOf(rowFile, m_results[key.idx].iFile);
-	selectRow(rowNew);
-	m_bFilling = bFilling;
+	for( auto& folder : m_folders )
+		folder.bCollapsed = bCollapse;
+	refold();
+}
+
+int CFindResults::glyphRight(int row, const RECT& r) const {
+	if( !isFoldRow(row) )
+		return -1;
+	int x = r.left + m_list.GetColumnWidth(0);
+	if( m_rows[row].type == rowFile && m_bFolders ) // the glyph in the text column
+		x += g_dpi.scale(6) + levelW();
+	return x;
 }
 
 /////////////////////////////////////////////////////////////////////
 // copy
+
+wstring CFindResults::relPath(const string& sPath) const {
+	size_t n = m_sDir.size();
+	if( n && sPath.size() > n + 1 && (sPath[n] == '\\' || sPath[n] == '/')
+			&& _strnicmp(sPath.c_str(), m_sDir.c_str(), n) == 0 )
+		return utf2w(sPath.substr(n + 1));
+	return utf2w(sPath);
+}
 
 wstring CFindResults::rowText(int row) {
 	if( row < 0 || row >= (int)m_rows.size() )
@@ -430,6 +591,8 @@ wstring CFindResults::rowText(int row) {
 	const CRow& r = m_rows[row];
 	if( r.type == rowTitle )
 		return m_wsTitle;
+	if( r.type == rowFolder )
+		return utf2w(m_folders[r.idx].sDir) + L"\\ (" + to_wstring(m_folders[r.idx].cntFiles) + L": " + to_wstring(m_folders[r.idx].cntMatches) + L")";
 	if( r.type == rowFile )
 		return utf2w(m_files[r.idx].sFile) + L" (" + to_wstring(m_files[r.idx].cntMatches) + L")";
 	const CFindResult& res = m_results[r.idx];
@@ -561,14 +724,27 @@ void CFindResults::drawRow(HDC hDC, int row) {
 		fill(r, back);
 		plain(r.left + w0 + pad, m_wsTitle, look.title, back); // in the text column, as the path of the file rows
 	} else
-	if( rw.type == rowFile ) { // the fold glyph in the column of the line numbers, the path over the text column
+	if( rw.type == rowFolder ) { // the fold glyph in the column of the line numbers, the folder over the text column
+		const CFindFolder& folder = m_folders[rw.idx];
+		COLORREF back = bSel ? clrSel : look.file.bBack ? look.file.back : clrPane;
+		fill(r, back);
+		CStyleAttr aGlyph = look.lineNo;
+		aGlyph.font = 0;
+		plain(glyphX(r), folder.bCollapsed ? L"\x25B8" : L"\x25BE", aGlyph, back); // right / down triangle
+		int x = plain(r.left + w0 + pad, relPath(folder.sDir) + L"\\", look.file, back); // the searched folder: the full path
+		plain(x, L" (" + to_wstring(folder.cntFiles) + L": " + to_wstring(folder.cntMatches) + L")", look.lineNo, back); // (files: matches)
+	} else
+	if( rw.type == rowFile ) { // without folders: the glyph in the column 0, the path; under a folder: the glyph and the name, indented
 		const CFindFile& file = m_files[rw.idx];
 		COLORREF back = bSel ? clrSel : look.file.bBack ? look.file.back : clrPane;
 		fill(r, back);
 		CStyleAttr aGlyph = look.lineNo;
 		aGlyph.font = 0;
-		plain(glyphX(r), file.bCollapsed ? L"\x25B8" : L"\x25BE", aGlyph, back); // right / down triangle
-		int x = plain(r.left + w0 + pad, utf2w(file.sFile), look.file, back);
+		int xText = r.left + w0 + pad;
+		if( file.cnt ) // no glyph for a file without matches: nothing to fold
+			plain(m_bFolders ? xText : glyphX(r), file.bCollapsed ? L"\x25B8" : L"\x25BE", aGlyph, back); // right / down triangle
+		int x = m_bFolders ? plain(xText + levelW(), utf2w(ExtractFileName(file.sFile)), look.file, back)
+		                   : plain(xText, relPath(file.sFile), look.file, back); // the full path is in the title
 		plain(x, L" (" + to_wstring(file.cntMatches) + L")", look.lineNo, back);
 	} else {
 		const CFindResult& res = m_results[rw.idx];
@@ -657,16 +833,19 @@ LRESULT CALLBACK CFindResults::ListProc(HWND hWnd, UINT msg, WPARAM wParam, LPAR
 			::PostMessage(::GetParent(hWnd), WM_RESULTS_KEY, wParam, 0);
 			return 0;
 		}
-		if( wParam == VK_LEFT || wParam == VK_RIGHT ) { // a file row: collapse/expand; Left on a result: its file row
-			bool bLeft = wParam == VK_LEFT;
+		if( wParam == VK_LEFT || wParam == VK_RIGHT ) { // a folder/file row: collapse/expand;
+			bool bLeft = wParam == VK_LEFT;        // Left on a result: its file row, on a collapsed file: its folder row
 			int row = p->curRow();
-			int iFile = p->fileOfRow(row);
-			if( iFile >= 0 ) {
-				if( p->isFileRow(row) )
-					p->setCollapsed(iFile, bLeft);
+			int type, idx;
+			if( p->foldTarget(row, type, idx) ) {
+				if( !p->isFoldRow(row) ) {
+					if( bLeft )
+						p->selectRow(p->rowOf(rowFile, idx));
+				} else
+				if( bLeft && type == rowFile && p->m_bFolders && (p->isCollapsed(type, idx) || !p->m_files[idx].cnt) )
+					p->selectRow(p->rowOf(rowFolder, p->m_files[idx].iFolder));
 				else
-				if( bLeft )
-					p->selectRow(p->rowOf(rowFile, iFile));
+					p->setCollapsed(type, idx, bLeft);
 			}
 			return 0; // no horizontal scroll: the text column has the width of the list
 		}
@@ -683,11 +862,11 @@ LRESULT CALLBACK CFindResults::ListProc(HWND hWnd, UINT msg, WPARAM wParam, LPAR
 		if( row >= 0 && row < (int)p->m_rows.size() ) {
 			RECT r;
 			p->m_list.GetItemRect(row, r);
-			if( p->isFileRow(row) && hti.pt.x < r.left + p->m_list.GetColumnWidth(0) ) { // the fold glyph
+			if( int xGlyph = p->glyphRight(row, r); xGlyph >= 0 && hti.pt.x < xGlyph ) { // the fold glyph
 				::SetFocus(hWnd);
 				p->selectRow(row);
-				int iFile = p->m_rows[row].idx;
-				p->setCollapsed(iFile, !p->m_files[iFile].bCollapsed);
+				CRow rw = p->m_rows[row];
+				p->setCollapsed(rw.type, rw.idx, !p->isCollapsed(rw.type, rw.idx));
 				return 0;
 			}
 			if( p->m_rows[row].type == rowResult ) {
@@ -778,6 +957,7 @@ CFindResults& CResultsTabs::Prepare(const string& sCaption, bool bNewTab) {
 	} else
 		m_tabs.UpdateItem(i, caption(sCaption));
 	m_vTabs[i]->m_sCaption = sCaption;
+	m_vTabs[i]->InitView(m_sort, m_bShowEmpty);
 	Select(i);
 	return *m_vTabs[i];
 }
@@ -832,6 +1012,13 @@ void CResultsTabs::Reorder() {
 			m_iCur = i;
 	}
 	m_vTabs.swap(v);
+}
+
+void CResultsTabs::SetView(int sort, bool bShowEmpty) {
+	m_sort = sort;
+	m_bShowEmpty = bShowEmpty;
+	for( auto& p : m_vTabs )
+		p->SetView(sort, bShowEmpty);
 }
 
 void CResultsTabs::Show(bool bShow) {

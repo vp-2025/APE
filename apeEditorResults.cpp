@@ -91,11 +91,25 @@ void CEditor::onPopupResults( int x, int y ) {
 	popup.Append( ID_FOLDING_COLLAPSEALL, tr(L"Collapse All"), res.hasFolding() );
 	popup.Append( ID_FOLDING_EXPANDALL, tr(L"Expand All"), res.hasFolding() );
 	popup.AppendSeparator();
+	// in files: the order of the files, the files without matches (all the tabs)
+	popup.Append( ID_SEARCH_RESULTS_SORT_SEARCH, tr(L"Sort by Search Order"), res.hasFolding() );
+	popup.Append( ID_SEARCH_RESULTS_SORT_NAME, tr(L"Sort by File Name"), res.hasFolding() );
+	popup.Append( ID_SEARCH_RESULTS_SORT_EXT, tr(L"Sort by File Ext"), res.hasFolding() );
+	popup.Append( ID_SEARCH_RESULTS_SORT_COUNT, tr(L"Sort by Count"), res.hasFolding() );
+	popup.Check( ID_SEARCH_RESULTS_SORT_SEARCH+m_results.m_sort, true );
+	popup.Append( ID_SEARCH_RESULTS_SHOWEMPTY, tr(L"Show Files Count=0"), res.hasFolding() );
+	popup.Check( ID_SEARCH_RESULTS_SHOWEMPTY, m_results.m_bShowEmpty );
+	popup.AppendSeparator();
 	popup.Append( ID_VIEW_RESULTS, tr(L"Hide") );
 	if (x == -1 && y == -1) res.PopupPoint(x, y); // from the keyboard: under the focused row
-	switch( popup.TrackPopup(TPM_RETURNCMD, x, y, m_hWnd) ) {
+	switch( int cmd = popup.TrackPopup(TPM_RETURNCMD, x, y, m_hWnd) ) {
 	case ID_FOLDING_COLLAPSEALL: res.FoldAll( 1 ); break;
 	case ID_FOLDING_EXPANDALL: res.FoldAll( 2 ); break;
+	case ID_SEARCH_RESULTS_SORT_SEARCH: case ID_SEARCH_RESULTS_SORT_NAME: case ID_SEARCH_RESULTS_SORT_COUNT:
+	case ID_SEARCH_RESULTS_SORT_EXT:
+		m_results.SetView( cmd-ID_SEARCH_RESULTS_SORT_SEARCH, m_results.m_bShowEmpty );
+		break;
+	case ID_SEARCH_RESULTS_SHOWEMPTY: m_results.SetView( m_results.m_sort, !m_results.m_bShowEmpty ); break;
 	case ID_VIEW_RESULTS: ShowResults( false ); break;
 	}
 }

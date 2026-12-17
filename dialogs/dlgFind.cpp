@@ -911,6 +911,7 @@ void CFindDlg::onFindInFiles() {
     CFindResults& results = pEditor->Results().Prepare(w2utf(wsFind), resultsInNewTab());
     results.m_params = getParams();
     results.Begin();
+    results.m_sDir = sDir; // the file rows: the paths relative to it
     // a file, which isn't opened in the editor, is loaded and searched here (hidden, no tab);
     // if it has matches, it is styled by its lexer: the results show the lines with their styles;
     // a click on a result opens the file in the editor
@@ -936,9 +937,7 @@ void CFindDlg::onFindInFiles() {
         vector<Sci_CharacterRange> ranges = findAll(pSrc, flags, s, 0, pSrc->GetTextLength(), bBadRE);
         if( bBadRE )
             break;
-        if( ranges.empty() )
-            continue;
-        if( !pPage ) { // styled by the lexer of the file, up to the last match (SCN_STYLENEEDED of sciDisk isn't handled)
+        if( !pPage && !ranges.empty() ) { // styled by the lexer of the file, up to the last match (SCN_STYLENEEDED of sciDisk isn't handled)
             int lexer = DetectLexer(sFile);
             if( lexer != lexerDisk ) {
                 sciDisk.SetLexer(lexer);

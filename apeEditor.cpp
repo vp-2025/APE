@@ -122,6 +122,8 @@ void CEditor::onCreate(HWND hWnd, bool bNewInstance) {
 	m_results.tabs().SetActive( false ); // the editor has the focus
 	m_results.m_height = LoadIntVal( "main", "ResultsHeight", g_dpi.scale(m_results.m_height) );
 	LoadBool( "main", "ResultsSelectLine", m_results.m_bSelectLine );
+	m_results.m_sort = max( 0, min( LoadIntVal( "main", "ResultsSort", CFindResults::sortSearch ), (int)CFindResults::sortExt ) );
+	LoadBool( "main", "ResultsShowEmpty", m_results.m_bShowEmpty );
 
 // Outline ============================
 	m_outline.Create( hWnd, m_toolbar.GetFont() );
@@ -201,6 +203,8 @@ void CEditor::onDestroy()
 	SaveBool( "main", "Toolbar", m_bToolbar );
 	SaveInt( "main", "ResultsHeight", m_results.m_height );
 	SaveBool( "main", "ResultsSelectLine", m_results.m_bSelectLine );
+	SaveInt( "main", "ResultsSort", m_results.m_sort );
+	SaveBool( "main", "ResultsShowEmpty", m_results.m_bShowEmpty );
 	SaveInt( "main", "OutlineWidth", m_outline.m_width );
 	SaveBool( "main", "Outline", m_outline.m_bVisible );
 	SaveBool( "main", "OutlineSelectLine", m_outline.m_bSelectLine );

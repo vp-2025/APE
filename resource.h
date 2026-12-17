@@ -268,6 +268,11 @@
 #define ID_TABLE_HEADERLINE             33673
 #define ID_TAB_COPYFILENAME             33674
 #define ID_TAB_COPYFILEPATH             33675
+#define ID_SEARCH_RESULTS_SORT_SEARCH   33676
+#define ID_SEARCH_RESULTS_SORT_NAME     33677
+#define ID_SEARCH_RESULTS_SORT_EXT      33678
+#define ID_SEARCH_RESULTS_SORT_COUNT    33679
+#define ID_SEARCH_RESULTS_SHOWEMPTY     33680
 
 // Next default values for new objects
 // 
@@ -275,7 +280,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NO_MFC                     1
 #define _APS_NEXT_RESOURCE_VALUE        231
-#define _APS_NEXT_COMMAND_VALUE         33676
+#define _APS_NEXT_COMMAND_VALUE         33681
 #define _APS_NEXT_CONTROL_VALUE         1043
 #define _APS_NEXT_SYMED_VALUE           110
 #endif
