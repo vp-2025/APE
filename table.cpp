@@ -38,26 +38,38 @@ void CTable::applyTheme() {
 // the cells
 
 // "a";b;"c""d";;e -> [a] [b] [c""d] [] [e]: a quoted cell is without its quotes, "" stays in the text
+// sep ' ': spaces and tabs, a run of them is one separator, the leading/trailing ones are ignored: " a \t b " -> [a] [b]
 static void splitBuf(const char* s, int len, char sep, vector<CTable::CCell>& cells) {
 	cells.clear();
+	bool bSpace = sep == ' ';
+	auto isSep = [=](char c) { return bSpace ? c == ' ' || c == '\t' : c == sep; };
 	int i = 0;
+	if( bSpace )
+		while( i < len && isSep(s[i]) )
+			i++;
 	while( true ) {
 		if( i < len && s[i] == '"' ) { // quoted: up to the closing quote, the rest up to the separator is ignored
 			int start = ++i;
 			while( i < len && !(s[i] == '"' && !(i + 1 < len && s[i + 1] == '"')) )
 				i += s[i] == '"' ? 2 : 1;
 			cells.push_back({start, i, true});
-			while( i < len && s[i] != sep )
+			while( i < len && !isSep(s[i]) )
 				i++;
 		} else {
 			int start = i;
-			while( i < len && s[i] != sep )
+			while( i < len && !isSep(s[i]) )
 				i++;
 			cells.push_back({start, i, false});
 		}
 		if( i >= len )
 			break;
 		i++; // the separator: there is one more cell, also an empty one at the end
+		if( bSpace ) {
+			while( i < len && isSep(s[i]) )
+				i++;
+			if( i >= len )
+				break; // trailing spaces: no empty cell
+		}
 	}
 }
 
@@ -178,7 +190,7 @@ void CTable::Fill(CSciWrapper& sci) {
 	memset(m_attrs, 0, sizeof(m_attrs)); // another file, another lexer; or the Colors are changed
 	m_hSci = sci.hWnd();
 	m_bAnsi = sci.getEncoding() == encAnsi;
-	static constexpr char seps[] = {0, '\t', ';', ','};
+	static constexpr char seps[] = {0, '\t', ';', ',', ' '};
 	char sep = m_sepMode == sepAuto ? DetectSep(sci) : seps[m_sepMode];
 	bool bNewSep = sep != m_sep;
 	m_sep = sep;

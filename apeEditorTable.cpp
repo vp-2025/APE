@@ -146,18 +146,20 @@ void CEditor::onTableGoto( int row, int col, bool bFocus ) {
 
 void CEditor::onPopupTable( int x, int y ) {
 	if (x == -1 && y == -1) m_table.PopupPoint(x, y); // from the keyboard: under the focused row
-	static const wchar_t* sepNames[] = { L"Tab (\\t)", L"Semicolon (;)", L"Comma (,)" };
+	static const wchar_t* sepNames[] = { L"Tab (\\t)", L"Semicolon (;)", L"Comma (,)", L"Spaces and Tabs" };
+	static const int sepIds[] = { ID_TABLE_SEP_AUTO, ID_TABLE_SEP_TAB, ID_TABLE_SEP_SEMICOLON, ID_TABLE_SEP_COMMA, ID_TABLE_SEP_SPACE }; // by CTable::CSepMode
 	char sep = m_table.sep();
 	wstring wsAuto = tr(L"Auto");
 	if( m_table.hSci() && m_table.m_sepMode==CTable::sepAuto ) // the detected one
-		wsAuto += L": " + tr(sepNames[sep=='\t' ? 0 : sep==';' ? 1 : 2]);
+		wsAuto += L": " + tr(sepNames[sep=='\t' ? 0 : sep==';' ? 1 : sep==',' ? 2 : 3]);
 	CMenu popup;
 	popup.Create(true);
 	popup.Append( ID_TABLE_SEP_AUTO, wsAuto.c_str() );
 	popup.Append( ID_TABLE_SEP_TAB, tr(sepNames[0]) );
 	popup.Append( ID_TABLE_SEP_SEMICOLON, tr(sepNames[1]) );
 	popup.Append( ID_TABLE_SEP_COMMA, tr(sepNames[2]) );
-	popup.Check( ID_TABLE_SEP_AUTO+m_table.m_sepMode, true );
+	popup.Append( ID_TABLE_SEP_SPACE, tr(sepNames[3]) );
+	popup.Check( sepIds[m_table.m_sepMode], true );
 	popup.AppendSeparator();
 	popup.Append( ID_TABLE_HEADERLINE, tr(L"First Line as Column Names"), m_table.hSci()!=nullptr );
 	popup.Check( ID_TABLE_HEADERLINE, m_table.isHeaderLine(m_table.hSci()) );
@@ -167,8 +169,8 @@ void CEditor::onPopupTable( int x, int y ) {
 	popup.Append( ID_VIEW_TABLE, tr(L"Hide") );
 	int cmd = popup.TrackPopup( TPM_RETURNCMD, x, y, m_hWnd );
 	switch( cmd ) {
-	case ID_TABLE_SEP_AUTO: case ID_TABLE_SEP_TAB: case ID_TABLE_SEP_SEMICOLON: case ID_TABLE_SEP_COMMA:
-		m_table.m_sepMode = cmd-ID_TABLE_SEP_AUTO;
+	case ID_TABLE_SEP_AUTO: case ID_TABLE_SEP_TAB: case ID_TABLE_SEP_SEMICOLON: case ID_TABLE_SEP_COMMA: case ID_TABLE_SEP_SPACE:
+		m_table.m_sepMode = int(std::find(std::begin(sepIds), std::end(sepIds), cmd) - std::begin(sepIds));
 		FillTable();
 		break;
 	case ID_TABLE_HEADERLINE: // for this file

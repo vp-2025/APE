@@ -128,7 +128,9 @@ class CFindResults {
 	int resultX(const RECT& r) const; // the result rows: the x of the text, indented from the path of the file rows
 	int indentOf(const CFindResult& res) const; // the shown indent in columns: relative to its file, limited
 	int textX(HDC hDC, const RECT& r, const CFindResult& res) const; // resultX() + the indent of the line
-	wstring rowText(int row);       // for Copy
+	wstring rowText(int row);       // for Copy: the full paths
+	wstring shownText(int row) const; // for CopyShown: as shown, indented by the level
+	void toClipboard(const wstring& ws) const;
 	wstring relPath(const string& sPath) const; // relative to m_sDir, else the full path
 	void drawRow(HDC hDC, int row);
 	// the runs of a result row from x: f(text, len, x, cx, attr, iMatch); the font of the run is selected into hDC
@@ -198,7 +200,8 @@ public:
 
 	// the selected rows as text
 	bool hasSel() const { return m_list.hWnd() && m_list.GetSelectedCount() > 0; }
-	void Copy();
+	void Copy();            // the selected rows, the full paths
+	void CopyShown() const; // all the rows, which are not collapsed, as shown (indented)
 	void SelectAll();
 
 	bool isFilling() const { return m_bFilling; }

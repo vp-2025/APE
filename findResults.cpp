@@ -599,10 +599,40 @@ wstring CFindResults::rowText(int row) {
 	return to_wstring(res.line + 1) + L": " + wstring(indentOf(res), L' ') + res.wsText;
 }
 
+// the row as shown: the paths relative to the searched folder, indented by its level (2 spaces)
+wstring CFindResults::shownText(int row) const {
+	const CRow& r = m_rows[row];
+	if( r.type == rowTitle )
+		return m_wsTitle;
+	if( r.type == rowFolder ) {
+		const CFindFolder& folder = m_folders[r.idx];
+		return relPath(folder.sDir) + L"\\ [" + to_wstring(folder.cntFiles) + L"] (" + to_wstring(folder.cntMatches) + L")";
+	}
+	if( r.type == rowFile ) {
+		const CFindFile& file = m_files[r.idx];
+		wstring ws = m_bFolders ? L"  " + utf2w(ExtractFileName(file.sFile)) : relPath(file.sFile);
+		return ws + L" (" + to_wstring(file.cntMatches) + L")";
+	}
+	const CFindResult& res = m_results[r.idx];
+	int level = m_bFolders ? 2 : m_files[res.iFile].bHeader ? 1 : 0;
+	return wstring(2 * level, L' ') + to_wstring(res.line + 1) + L": " + wstring(indentOf(res), L' ') + res.wsText;
+}
+
+void CFindResults::CopyShown() const {
+	wstring ws;
+	for( int i = 0; i < (int)m_rows.size(); i++ )
+		ws += shownText(i) + L"\r\n";
+	toClipboard(ws);
+}
+
 void CFindResults::Copy() {
 	wstring ws;
 	for( int i : m_list.GetSelectedItems() )
 		ws += rowText(i) + L"\r\n";
+	toClipboard(ws);
+}
+
+void CFindResults::toClipboard(const wstring& ws) const {
 	if( ws.empty() || !::OpenClipboard(m_list.hWnd()) )
 		return;
 	::EmptyClipboard();

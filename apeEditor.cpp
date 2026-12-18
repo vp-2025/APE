@@ -139,7 +139,7 @@ void CEditor::onCreate(HWND hWnd, bool bNewInstance) {
 	m_table.Create( hWnd, m_toolbar.GetFont() );
 	m_table.m_height = LoadIntVal( "main", "TableHeight", g_dpi.scale(m_table.m_height) );
 	m_table.m_sepMode = LoadIntVal( "main", "TableSep", CTable::sepAuto );
-	if( m_table.m_sepMode<CTable::sepAuto || m_table.m_sepMode>CTable::sepComma )
+	if( m_table.m_sepMode<CTable::sepAuto || m_table.m_sepMode>CTable::sepSpace )
 		m_table.m_sepMode = CTable::sepAuto;
 
 	g_theme.subclassReBar( m_rebar.hWnd(), m_toolbar.hWnd() );

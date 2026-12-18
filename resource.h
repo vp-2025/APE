@@ -273,6 +273,7 @@
 #define ID_SEARCH_RESULTS_SORT_EXT      33678
 #define ID_SEARCH_RESULTS_SORT_COUNT    33679
 #define ID_SEARCH_RESULTS_SHOWEMPTY     33680
+#define ID_TABLE_SEP_SPACE              33681
 
 // Next default values for new objects
 // 
@@ -280,7 +281,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NO_MFC                     1
 #define _APS_NEXT_RESOURCE_VALUE        231
-#define _APS_NEXT_COMMAND_VALUE         33681
+#define _APS_NEXT_COMMAND_VALUE         33682
 #define _APS_NEXT_CONTROL_VALUE         1043
 #define _APS_NEXT_SYMED_VALUE           110
 #endif

@@ -5,7 +5,7 @@
 #include <set>
 
 // Table: the current file as a table, View > Table; a list view at the bottom of the main window, above the search results
-// every line of the file is a row, the cells are separated by \t, ';' or ',' (auto-detected or chosen)
+// every line of the file is a row, the cells are separated by \t, ';', ',' (auto-detected or chosen) or spaces/tabs (chosen only: a run of them is one separator, leading/trailing ones are ignored)
 // the first line can be the names of the columns (the popup menu, per file): it is the header then, not a row;
 // so a row (an item of the list) is the line row+m_first; the public methods take/return lines, except selRow()
 // "quoted" cells can contain the separator, "" is a quote
@@ -19,7 +19,7 @@
 
 class CTable {
 public:
-	enum CSepMode { sepAuto, sepTab, sepSemicolon, sepComma };
+	enum CSepMode { sepAuto, sepTab, sepSemicolon, sepComma, sepSpace }; // sepSpace: chosen only, not auto-detected
 	struct CCell { int start, end; bool bQuoted; }; // bytes from the line start; a quoted one without the quotes
 private:
 	CListCtrl m_list;
