@@ -12,6 +12,8 @@ struct COptions
 
 	bool bTabsCloseBtn, bTabsDragNDrop;
 
+	bool bHtmlFoldStyle, bHtmlFoldScript; // HTML: collapse the <style> / <script> blocks on open
+
 	int iViewWS;
 	bool bViewEOL, bViewBraceHL, bViewNums, bViewIndentGuides, bViewLineHL, bViewXMLMatchTagHL, bViewWrapLongLines, bViewTokenHL;
 
@@ -26,6 +28,7 @@ struct COptions
 		bAutoIndent = true;
 		iMRUSize = 20;
 		bTabsCloseBtn=bTabsDragNDrop=true;
+		bHtmlFoldStyle=bHtmlFoldScript=false;
 		iTheme = 0; // themeSystem
 
 		iViewWS = 0;

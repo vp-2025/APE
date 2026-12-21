@@ -9,7 +9,9 @@ class COptionsDlg : public CDialog {
         chkSaveOnDeactivate,
         chkStripTrailSpaces,
         chkTabsCloseBtn,
-        chkTabsDragNDrop;
+        chkTabsDragNDrop,
+        chkHtmlFoldStyle,
+        chkHtmlFoldScript;
     CEdit edTabSize;
 public:
     COptionsDlg() { m_IDD = IDD_OPTIONS; }

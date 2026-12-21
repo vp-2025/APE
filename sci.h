@@ -379,6 +379,7 @@ public:
 	void doFold(bool bCollapse, bool bExpand);
 	void doFoldChild(int line, bool bToggle, bool bCollapse, bool bExpand);
 	void doFoldAll(bool bToggle, bool bCollapse, bool bExpand);
+	void foldHtmlTags(bool bStyle, bool bScript); // collapse the <style> / <script> blocks (HTML lexer)
 
 // Brace
 	bool isBraceHL() { return m_bBraceHL; }

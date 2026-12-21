@@ -5,6 +5,7 @@
 #include "progress.h"
 #include "shared/platform.h"
 #include "lexers.h"
+#include "stylesXHTML.h"
 #include "options.h"
 #include "export2html.h"
 #include "lang.h"
@@ -1021,6 +1022,39 @@ void CSciWrapper::doFoldAll(bool bToggle, bool bCollapse, bool bExpand)
 			if( bToggle && GetFoldExpanded(i)==bExpanded ) continue;
 			ToggleFold(i);
 		}
+}
+
+// collapse the <style> / <script> blocks: the tag opens the line (after the indent), the line is a fold header
+// and the last line of the fold contains the closing tag
+void CSciWrapper::foldHtmlTags(bool bStyle, bool bScript) {
+	if( !bStyle && !bScript ) return;
+	ColorizeTo( GetTextLength() );
+	auto isTag = [&]( int pos, const char* tag, bool bClose ) -> bool {
+		string s = GetTextRange( pos, min(pos+12, GetTextLength()) );
+		size_t n = strlen(tag), i = bClose ? 2 : 1;
+		if( s.size() < i+n+1 || s[0]!='<' || (bClose && s[1]!='/') ) return false;
+		if( _strnicmp( s.c_str()+i, tag, n ) ) return false;
+		char c = s[i+n];
+		return c=='>' || c=='/' || isspace((unsigned char)c);
+	};
+	auto hasCloseTag = [&]( int line, const char* tag ) -> bool {
+		for( int p=GetLineIndentPosition(line), e=GetLineEndPosition(line); p<e; p++ )
+			if( GetCharAt(p)=='<' && isTag(p, tag, true) ) return true;
+		return false;
+	};
+	int lines = GetLineCount();
+	for( int line=0; line<lines; line++ ) {
+		if( !IsFoldHeader(line) || !GetFoldExpanded(line) ) continue;
+		int pos = GetLineIndentPosition(line);
+		if( GetCharAt(pos)!='<' || GetStyleAt(pos+1)!=STYLE_TAG_NAME ) continue;
+		const char* tag = bStyle && isTag(pos,"style",false) ? "style"
+						: bScript && isTag(pos,"script",false) ? "script" : nullptr;
+		if( !tag ) continue;
+		int last = GetLastChild(line);
+		if( last<=line || !hasCloseTag(last,tag) ) continue;
+		ToggleFold( line );
+		line = last; // the content of the block is collapsed
+	}
 }
 
 void setClipboardData( HWND hWnd, const string& str, int iFormat ) 

@@ -122,7 +122,7 @@ void CEditor::onCreate(HWND hWnd, bool bNewInstance) {
 	m_results.tabs().SetActive( false ); // the editor has the focus
 	m_results.m_height = LoadIntVal( "main", "ResultsHeight", g_dpi.scale(m_results.m_height) );
 	LoadBool( "main", "ResultsSelectLine", m_results.m_bSelectLine );
-	m_results.m_sort = max( 0, min( LoadIntVal( "main", "ResultsSort", CFindResults::sortSearch ), (int)CFindResults::sortExt ) );
+	m_results.m_sort = max( 0, min( LoadIntVal( "main", "ResultsSort", CFindResults::sortSearch ), (int)CFindResults::sortCount ) );
 	LoadBool( "main", "ResultsShowEmpty", m_results.m_bShowEmpty );
 
 // Outline ============================
@@ -723,7 +723,7 @@ void CEditor::UpdateTab( int iTab ) {
 void MarginClick( CSciWrapper& sci, int pos ) {
 	int line = sci.LineFromPosition(pos);
 	if( sci.IsFoldHeader(line) ) {
-		if( (GetAsyncKeyState(VK_SHIFT)&0x8000)==0 )
+		if( (GetAsyncKeyState(VK_MENU)&0x8000)==0 )
 			sci.ToggleFold(line);
 		else
 			sci.doFoldChild(line, true, false, false);
@@ -1149,6 +1149,8 @@ void CEditor::onPopupSci( CTabPage& page, const CPoint& pt ) {
 	string sFunc = page.sci.GetWordFromPoint(pt.x,pt.y);
 	AppendWord( menu, ID_EDIT_JUMP, sFunc, L" (", L")" );
 	menu.Enable( ID_EDIT_JUMP, !sFunc.empty() );
+	if( !isHtmlLexer(page.sci.Lexer()) )
+		menu.Delete( ID_EDIT_TPLMENU );
 
 	g_lang.translateMenu( menu.hMenu() );
 	m_accelMenu.proceedMenu( menu.hMenu() );
@@ -1165,6 +1167,7 @@ void CEditor::onPopupSci( CTabPage& page, const CPoint& pt ) {
 		case ID_EDIT_JUMP: onFuncJump(page); break;
 		case ID_EDIT_STYLES: onPopupStyles( page, pt ); break;
 		case ID_EDIT_INCLUDES: onPopupIncludes( page, pt ); break;
+		case ID_EDIT_TPLMENU: onPopupTpl( page, pt ); break;
 	default:
 		onCommand(cmd);
 	}
@@ -1300,6 +1303,94 @@ void CEditor::onPopupIncludes(CTabPage& page, const CPoint& pt) {
 			recalcPath( str );
 			FileOpen( str, false, getVectorIndex(m_vTabs, page, 1) );
 		}
+	}
+}
+
+// the Go template actions {{...}} of the HTML lexer, except {{end}} / {{else}}; indented by the nesting
+struct CTplItem {
+	string text;
+	int pos;
+	int depth;
+};
+
+static void parseTpl( CSciWrapper& sci, vector<CTplItem>& v ) {
+	const int STYLE_TPL_DELIM = 82; // LexerXHTML.L: {{ }} {{- -}}
+	int len = sci.GetTextLength();
+	sci.ColorizeTo( len );
+	const string text = sci.GetTextRange( 0, len );
+	int depth = 0;
+	for( size_t p = text.find("{{"); p != string::npos; p = text.find("{{", p) ) {
+		if( sci.GetStyleAt((int)p) != STYLE_TPL_DELIM ) { p += 2; continue; }
+		size_t e = text.find( "}}", p+2 );
+		while( e != string::npos && sci.GetStyleAt((int)e) != STYLE_TPL_DELIM )
+			e = text.find( "}}", e+1 );
+		if( e == string::npos ) break;
+		// the content: without the trim markers, the whitespace collapsed
+		size_t a = p+2, b = e;
+		if( a < b && text[a]=='-' ) a++;
+		if( b > a && text[b-1]=='-' ) b--;
+		string s;
+		for( size_t i=a; i<b; i++ ) {
+			char c = text[i];
+			if( isspace((unsigned char)c) ) { if( !s.empty() && s.back()!=' ' ) s += ' '; }
+			else s += c;
+		}
+		if( !s.empty() && s.back()==' ' ) s.pop_back();
+		string kw = s.substr( 0, s.find_first_of(" (") );
+		if( kw=="end" ) { if( depth>0 ) depth--; }
+		else
+		if( s!="else" ) {
+			v.push_back( {s, (int)p, depth} );
+			if( kw=="if" || kw=="range" || kw=="with" || kw=="block" || kw=="define" )
+				depth++;
+		}
+		p = e+2;
+	}
+}
+
+void CEditor::onPopupTpl(CTabPage& page, const CPoint& pt) {
+	vector<CTplItem> vTpl;
+	{
+		CWaitCursor cur;
+		parseTpl(page.sci, vTpl);
+	}
+	// the actions of one line: one menu item (the position / depth of the first one)
+	struct CRow { string text; int pos, depth, line; };
+	vector<CRow> vRows;
+	for( const CTplItem& it : vTpl ) {
+		string s = it.text;
+		if( s.size() > 100 ) s = s.substr(0,97) + "...";
+		s = "{{" + s + "}}";
+		int line = page.sci.LineFromPosition(it.pos);
+		if( !vRows.empty() && vRows.back().line==line )
+			vRows.back().text << " " << s;
+		else
+			vRows.push_back( {s, it.pos, it.depth, line} );
+	}
+	CMenu popup;
+	popup.Create(true);
+	if( vRows.empty() ) {
+		popup.Append(0,"(None)");
+		popup.Enable(0,false);
+	} else {
+		for( size_t i=0; i<vRows.size(); i++ ) {
+			string s = vRows[i].text;
+			if( s.size() > 200 ) s = s.substr(0,197) + "...";
+			if( !page.sci.isEncodingUtf() )
+				s = a2utf(s);
+			string sItem( vRows[i].depth*4, ' ' );
+			sItem << s;
+			for( size_t k=0; (k=sItem.find('&',k))!=string::npos; k+=2 )
+				sItem.insert( k, 1, '&' );
+			sItem << "\t" << (vRows[i].line+1);
+			popup.Append( 100+i, utf2w(sItem) );
+		}
+	}
+	int cmd = popup.TrackPopup( TPM_RETURNCMD|TPM_RIGHTBUTTON, pt, m_hWnd );
+	if( cmd>=100 ) {
+		int pos = vRows[cmd-100].pos;
+		page.sci.EnsureVisible( pos, pos );
+		page.sci.GotoPos( pos );
 	}
 }
 
@@ -1936,10 +2027,14 @@ bool CEditor::FileOpen( const string& sFileIn, bool bNew, int idx, int top, int 
 	}
 	SetupIndicators( page.sci );
 	SwitchToTab( index, m_tabs.GetItemCount()==1 );
+	if( !bNew && isHtmlLexer(page.sci.Lexer()) )
+		page.sci.foldHtmlTags( g_options.bHtmlFoldStyle, g_options.bHtmlFoldScript );
 	if ( top > 0 )
 		page.sci.SetFirstVisibleLine( top );
-	if ( pos > 0 )
+	if ( pos > 0 ) {
 		page.sci.GotoPos( pos );
+		page.sci.EnsureVisible( pos, pos ); // the caret may be in a collapsed block
+	}
 	if( ExtractFileExt(sFile)=="log" && top==-1 && pos==-1 ) {
 		int p = page.sci.GetTextLength();
 		page.sci.GotoPos( p );

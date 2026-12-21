@@ -95,7 +95,7 @@ class CFindResults {
 	struct CRow { int type, idx; }; // idx: in m_folders, m_files or m_results
 	vector<CRow> m_rows;            // the items of the list: a collapsed file has no result rows
 	vector<int> m_order;            // in files: the shown order of m_files (sortFiles())
-	int m_sort{};                   // sortSearch, sortName, sortCount, sortExt
+	int m_sort{};                   // sortSearch, sortCount
 	bool m_bShowEmpty{true};        // in files: the rows of the files without matches "path (0)"
 	int m_iShown{-1}, m_iShownMatch{-1};
 	int m_clickRow{-1}, m_clickMatch{}; // the match clicked in the row, else the first one is shown
@@ -144,9 +144,9 @@ public:
 	string m_sDir;         // in files: the searched folder, utf-8, set after Begin(): the file rows show the paths relative to it
 	CFindParams m_params;
 
-	// the files: as found, by the file name, by the count of matches (most first), by the extension;
+	// the files: as found, by the count of matches (most first);
 	// the values are kept in the ini and are offsets of the commands ID_SEARCH_RESULTS_SORT_*
-	enum { sortSearch, sortName, sortExt, sortCount };
+	enum { sortSearch, sortCount };
 
 	~CFindResults() { Destroy(); }
 	void Create(HWND hParent, const CResultsLook* pLook);

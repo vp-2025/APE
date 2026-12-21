@@ -17,6 +17,9 @@ void COptions::ACX(bool bSave)
 	acx( OPT, "TabsCloseBtn", bTabsCloseBtn, bSave );
 	acx( OPT, "TabsDragNDrop", bTabsDragNDrop, bSave );
 
+	acx( OPT, "HtmlFoldStyle", bHtmlFoldStyle, bSave );
+	acx( OPT, "HtmlFoldScript", bHtmlFoldScript, bSave );
+
 	acx( OPT, "ViewWS", iViewWS, bSave );
 	acx( OPT, "ViewEOL", bViewEOL, bSave );
 	acx( OPT, "ViewBraceHL", bViewBraceHL, bSave );

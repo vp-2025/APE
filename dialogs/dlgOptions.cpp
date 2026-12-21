@@ -13,6 +13,8 @@ void COptionsDlg::ACX(bool bSave) {
     acx(g_options.iTabSize, edTabSize, bSave);
     acx(g_options.bTabsCloseBtn, chkTabsCloseBtn, bSave);
     acx(g_options.bTabsDragNDrop, chkTabsDragNDrop, bSave);
+    acx(g_options.bHtmlFoldStyle, chkHtmlFoldStyle, bSave);
+    acx(g_options.bHtmlFoldScript, chkHtmlFoldScript, bSave);
 }
 
 void COptionsDlg::onInit() {
@@ -24,6 +26,8 @@ void COptionsDlg::onInit() {
     edTabSize.Attach(m_hWnd, IDC_OPT_TABSIZE);
     chkTabsCloseBtn.Attach(m_hWnd, IDC_OPT_TABS_CLOSEBTN);
     chkTabsDragNDrop.Attach(m_hWnd, IDC_OPT_TABS_DRAGNDROP);
+    chkHtmlFoldStyle.Attach(m_hWnd, IDC_OPT_HTML_FOLD_STYLE);
+    chkHtmlFoldScript.Attach(m_hWnd, IDC_OPT_HTML_FOLD_SCRIPT);
 
     CenterWindow(m_hWnd);
     g_lang.translateDlg(m_hWnd);

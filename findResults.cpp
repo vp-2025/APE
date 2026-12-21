@@ -245,34 +245,12 @@ void CFindResults::sortFiles() {
 	std::iota(m_order.begin(), m_order.end(), 0);
 	if( !m_bHeaders )
 		return;
-	if( m_sort == sortName || m_sort == sortExt ) { // case-insensitive: [the extension,] the name, the path
-		vector<wstring> exts, names, paths;
-		for( const auto& f : m_files ) {
-			paths.push_back(utf2w(f.sFile));
-			names.push_back(utf2w(ExtractFileName(f.sFile)));
-			size_t dot = names.back().rfind(L'.');
-			exts.push_back(dot == wstring::npos ? wstring() : names.back().substr(dot + 1)); // no extension: first
-		}
-		bool bExt = m_sort == sortExt;
-		ranges::stable_sort(m_order, [&](int a, int b) {
-			int c = bExt ? _wcsicmp(exts[a].c_str(), exts[b].c_str()) : 0;
-			if( !c )
-				c = _wcsicmp(names[a].c_str(), names[b].c_str());
-			return c ? c < 0 : _wcsicmp(paths[a].c_str(), paths[b].c_str()) < 0;
-		});
-	} else
 	if( m_sort == sortCount ) // the most matches first; the same count: as found
 		ranges::stable_sort(m_order, [this](int a, int b) { return m_files[a].cntMatches > m_files[b].cntMatches; });
 
-	// grouped by the folders (the order of the files in a folder is kept): as found, by the path, by the count
+	// grouped by the folders (the order of the files in a folder is kept): as found, by the count
 	vector<int> folders(m_folders.size());
 	std::iota(folders.begin(), folders.end(), 0);
-	if( m_sort == sortName || m_sort == sortExt ) {
-		vector<wstring> dirs;
-		for( const auto& f : m_folders )
-			dirs.push_back(utf2w(f.sDir));
-		ranges::stable_sort(folders, [&](int a, int b) { return _wcsicmp(dirs[a].c_str(), dirs[b].c_str()) < 0; });
-	} else
 	if( m_sort == sortCount )
 		ranges::stable_sort(folders, [this](int a, int b) { return m_folders[a].cntMatches > m_folders[b].cntMatches; });
 	vector<int> rank(m_folders.size());
@@ -592,26 +570,25 @@ wstring CFindResults::rowText(int row) {
 	if( r.type == rowTitle )
 		return m_wsTitle;
 	if( r.type == rowFolder )
-		return utf2w(m_folders[r.idx].sDir) + L"\\ (" + to_wstring(m_folders[r.idx].cntFiles) + L": " + to_wstring(m_folders[r.idx].cntMatches) + L")";
+		return utf2w(m_folders[r.idx].sDir) + L"\\";
 	if( r.type == rowFile )
-		return utf2w(m_files[r.idx].sFile) + L" (" + to_wstring(m_files[r.idx].cntMatches) + L")";
+		return utf2w(m_files[r.idx].sFile);
 	const CFindResult& res = m_results[r.idx];
 	return to_wstring(res.line + 1) + L": " + wstring(indentOf(res), L' ') + res.wsText;
 }
 
-// the row as shown: the paths relative to the searched folder, indented by its level (2 spaces)
+// the row as shown, without the counts: the paths relative to the searched folder, indented by its level (2 spaces)
 wstring CFindResults::shownText(int row) const {
 	const CRow& r = m_rows[row];
 	if( r.type == rowTitle )
 		return m_wsTitle;
 	if( r.type == rowFolder ) {
 		const CFindFolder& folder = m_folders[r.idx];
-		return relPath(folder.sDir) + L"\\ [" + to_wstring(folder.cntFiles) + L"] (" + to_wstring(folder.cntMatches) + L")";
+		return relPath(folder.sDir) + L"\\";
 	}
 	if( r.type == rowFile ) {
 		const CFindFile& file = m_files[r.idx];
-		wstring ws = m_bFolders ? L"  " + utf2w(ExtractFileName(file.sFile)) : relPath(file.sFile);
-		return ws + L" (" + to_wstring(file.cntMatches) + L")";
+		return m_bFolders ? L"  " + utf2w(ExtractFileName(file.sFile)) : relPath(file.sFile);
 	}
 	const CFindResult& res = m_results[r.idx];
 	int level = m_bFolders ? 2 : m_files[res.iFile].bHeader ? 1 : 0;
@@ -762,7 +739,7 @@ void CFindResults::drawRow(HDC hDC, int row) {
 		aGlyph.font = 0;
 		plain(glyphX(r), folder.bCollapsed ? L"\x25B8" : L"\x25BE", aGlyph, back); // right / down triangle
 		int x = plain(r.left + w0 + pad, relPath(folder.sDir) + L"\\", look.file, back); // the searched folder: the full path
-		plain(x, L" (" + to_wstring(folder.cntFiles) + L": " + to_wstring(folder.cntMatches) + L")", look.lineNo, back); // (files: matches)
+		plain(x, L" [" + to_wstring(folder.cntFiles) + L"] (" + to_wstring(folder.cntMatches) + L")", look.lineNo, back); // [files] (matches)
 	} else
 	if( rw.type == rowFile ) { // without folders: the glyph in the column 0, the path; under a folder: the glyph and the name, indented
 		const CFindFile& file = m_files[rw.idx];

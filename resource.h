@@ -100,6 +100,8 @@
 #define IDC_OPT_TABS_CLOSEBTN           1040
 #define IDC_OPT_TABS_DRAGNDROP          1041
 #define IDC_LIST                        1042
+#define IDC_OPT_HTML_FOLD_STYLE         1043
+#define IDC_OPT_HTML_FOLD_SCRIPT        1044
 #define ID_EDIT_UNDO                    32771
 #define ID_EDIT_REDO                    32772
 #define ID_EDIT_CUT                     32773
@@ -269,11 +271,10 @@
 #define ID_TAB_COPYFILENAME             33674
 #define ID_TAB_COPYFILEPATH             33675
 #define ID_SEARCH_RESULTS_SORT_SEARCH   33676
-#define ID_SEARCH_RESULTS_SORT_NAME     33677
-#define ID_SEARCH_RESULTS_SORT_EXT      33678
-#define ID_SEARCH_RESULTS_SORT_COUNT    33679
+#define ID_SEARCH_RESULTS_SORT_COUNT    33677
 #define ID_SEARCH_RESULTS_SHOWEMPTY     33680
 #define ID_TABLE_SEP_SPACE              33681
+#define ID_EDIT_TPLMENU                 33682
 
 // Next default values for new objects
 // 
@@ -281,8 +282,8 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NO_MFC                     1
 #define _APS_NEXT_RESOURCE_VALUE        231
-#define _APS_NEXT_COMMAND_VALUE         33682
-#define _APS_NEXT_CONTROL_VALUE         1043
+#define _APS_NEXT_COMMAND_VALUE         33683
+#define _APS_NEXT_CONTROL_VALUE         1045
 #define _APS_NEXT_SYMED_VALUE           110
 #endif
 #endif

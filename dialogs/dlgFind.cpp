@@ -448,7 +448,7 @@ void CFindDlg::updateSearchMRU() {
     LPARAM opts = getOptions();
     if( chkInFiles.IsChecked() ) opts |= OPT_INFILES;
     if( chkSubFolders.IsChecked() ) opts |= OPT_SUBDIRS;
-    cmbSearch.UpdateMRU(10, opts);
+    cmbSearch.UpdateMRU(30, opts);
     m_searchCtx[cmbSearch.GetTextW()] = {cmbFile.GetTextW(), cmbPath.GetTextW()};
 }
 

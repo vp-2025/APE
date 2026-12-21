@@ -86,6 +86,7 @@ public:
 	void onPopupStyles( CTabPage& page, const CPoint& pt );
 	void onPopupSci( CTabPage& page, const CPoint& pt );
 	void onPopupIncludes( CTabPage& page, const CPoint& pt );
+	void onPopupTpl( CTabPage& page, const CPoint& pt );
 	void onPopupStatusbar( int part, CTabPage& page );
 	void onPopupGoto( CTabPage& page, const CPoint& pt );
 	void onPopup( HWND hCtrl, int x, int y );
