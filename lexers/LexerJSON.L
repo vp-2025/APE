@@ -57,7 +57,7 @@ WORD	{SWC}{WWC}*
 %%
 
 %{
-	static CKeywords kwJSON( "true false null NaN Infinity", true );
+	static CKeywords kwJSON( "true false null NaN Infinity" );
 
 	// a key may follow "{" or "," only - set by every token but comments and spaces
 	bool bNoKey = (yy_start & 0x100) != 0;

@@ -64,7 +64,7 @@ static CKeywords kwTS( // JavaScript
 	// TypeScript
 	"abstract accessor as asserts declare enum get implements infer interface is keyof "
 	"module namespace out override package private protected public readonly require "
-	"satisfies set type unique", true );
+	"satisfies set type unique" );
 static CKeywords kwType( // the built-in types
 	"any bigint boolean never number object string symbol undefined unknown void "
 	// the utility types
@@ -78,10 +78,10 @@ static CKeywords kwType( // the built-in types
 	"Set SharedArrayBuffer String Symbol SyntaxError TypeError URIError WeakMap WeakRef "
 	"WeakSet Float32Array Float64Array Int8Array Int16Array Int32Array Uint8Array "
 	"Uint8ClampedArray Uint16Array Uint32Array BigInt64Array BigUint64Array "
-	"console document globalThis window process module exports", true );
+	"console document globalThis window process module exports" );
 
 /* the regular expression is allowed after these keywords - else after a word it divides */
-static CKeywords kwBeforeValue( "return typeof instanceof in of new delete void throw case do else yield await", true );
+static CKeywords kwBeforeValue( "return typeof instanceof in of new delete void throw case do else yield await" );
 
 /* m_stateExt: the stack of the open ${ } */
 #define SUBST_COUNT			(m_stateExt & 3)

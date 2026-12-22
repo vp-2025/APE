@@ -85,9 +85,9 @@ PH		\{[^ \t\r\n{}"`]+\}
 		"grace_period shutdown_delay auto_https email default_sni fallback_sni local_certs "
 		"skip_install_trust acme_ca acme_ca_root acme_eab acme_dns dns ech on_demand_tls "
 		"key_type cert_issuer ocsp_stapling preferred_chains servers pki events filesystem "
-		"cert_lifetime renewal_window_ratio", true );
+		"cert_lifetime renewal_window_ratio" );
 	static CKeywords kwMatcher( "client_ip expression file header header_regexp host method not path path_regexp "
-		"protocol query remote_ip vars vars_regexp", true );
+		"protocol query remote_ip vars vars_regexp" );
 
 	auto hashOf = []( const char* p, int n ) {
 		unsigned h = 0;

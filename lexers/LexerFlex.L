@@ -94,7 +94,7 @@ SC_LIST		("*"|"^"|{NAME}(","{NAME})*)
 
 	CKeywords kwC( "auto break bool case char const continue default do double else enum extern float "
                     "for goto if inline int long register restrict return short signed sizeof static "
-                    "struct switch typedef union unsigned void volatile while _Bool _Complex _Imaginary", true );
+                    "struct switch typedef union unsigned void volatile while _Bool _Complex _Imaginary" );
 
 	// what flex itself provides to the C code of a scanner
 	static CKeywords kwFlex( // variables
@@ -109,7 +109,7 @@ SC_LIST		("*"|"^"|{NAME}(","{NAME})*)
 		"yy_create_buffer yy_delete_buffer yy_flush_buffer yy_switch_to_buffer "
 		"yy_scan_string yy_scan_bytes yy_scan_buffer yypush_buffer_state yypop_buffer_state "
 		"yyalloc yyrealloc yyfree yyget_text yyget_leng yyget_in yyget_out yyget_lineno "
-		"yyset_in yyset_out yyset_lineno", true );
+		"yyset_in yyset_out yyset_lineno" );
 %}
 
  /*************************************************************************************/

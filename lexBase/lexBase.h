@@ -226,19 +226,17 @@ void CSciLexer<LEXER>::AfterAction(const char* pszMatchText, int nMatchLength) {
 class CKeywords {
 protected:
     set<string> st;
-    void setText(const string& s, bool bIC);
+    void setText(const string& s, bool bToLower);
 public:
     CKeywords() {}
-//    CKeywords(const char* szResID) { setText(LoadTextFromResource(szResID), false); }
-    CKeywords(const char* szText, bool) { setText(szText, false); }
-    virtual bool is(const char* szText) { return st.find(szText) != st.end(); }
+    CKeywords(const char* sz) { setText(sz, false); }
+    virtual bool is(const char* sz) { return st.find(sz) != st.end(); }
 };
 
 class CKeywordsIC : public CKeywords {
 public:
-//    CKeywordsIC(const char* szResID) { setText(LoadTextFromResource(szResID), true); }
-    CKeywordsIC(const char* szText, bool) { setText(szText, true); }
-    bool is(const char* szText) override { return st.find(toLowerVal(szText)) != st.end(); }
+    CKeywordsIC(const char* sz) { setText(sz, true); }
+    bool is(const char* sz) override { return st.find(toLowerVal(sz)) != st.end(); }
 };
 
 void checkPreprocessor(const char* text, int lang, bool& bDec, bool& bInc, bool bIC = false);

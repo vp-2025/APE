@@ -74,7 +74,7 @@ REGEXP		\/([^*\/\\\[\r\n]|\\.|{RECLASS})([^\/\\\[\r\n]|\\.|{RECLASS})*\/[dgimsuy
 #define STYLE_TPL_UNQ			94
 
 bool isHTMLKeyword( const char* sz ) {
-	static CKeywordsIC htmlKW("&nbsp; &amp; &lt; &gt; &quote; &apos; &quot; &curren; &middot;",true);
+	static CKeywordsIC htmlKW("&nbsp; &amp; &lt; &gt; &quote; &apos; &quot; &curren; &middot;");
 	return htmlKW.is(sz);
 }
 
@@ -113,10 +113,10 @@ bool isJSBeforeValue( const char* sz );		// return typeof ...: a regular express
 #define SUBST_MAX			2
 #define JS_RESET()			m_stateExt &= ~0x1FF
 
-static CKeywords kwTplBlock( "if range with define block", true );
-static CKeywords kwTpl( "else end template break continue nil true false", true );
-static CKeywords kwTplBuiltin("and or not len index slice print printf println html js urlquery call eq ne lt le gt ge", true );
-static CKeywords kwTplFunc( "inc stripe every3 abx", true );
+static CKeywords kwTplBlock( "if range with define block" );
+static CKeywords kwTpl( "else end template break continue nil true false" );
+static CKeywords kwTplBuiltin("and or not len index slice print printf println html js urlquery call eq ne lt le gt ge" );
+static CKeywords kwTplFunc( "inc stripe every3 abx" );
 
 %}
 

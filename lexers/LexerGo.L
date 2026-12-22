@@ -37,7 +37,7 @@ SYMB	[-+*/%&|^<>=!:.,;~\[\]]
 #define STYLE_RAWSTRING		10
 
 static CKeywords kwGo( "break case chan const continue default defer else fallthrough for func go goto "
-	"if import interface map package range return select struct switch type var", true );
+	"if import interface map package range return select struct switch type var" );
 static CKeywords kwBuiltin( // types
 	"any bool byte comparable complex64 complex128 error float32 float64 "
 	"int int8 int16 int32 int64 rune string uint uint8 uint16 uint32 uint64 uintptr "
@@ -45,7 +45,7 @@ static CKeywords kwBuiltin( // types
 	"true false iota nil "
 	// functions
 	"append cap clear close complex copy delete imag len make max min new panic "
-	"print println real recover", true );
+	"print println real recover" );
 %}
 
 %%

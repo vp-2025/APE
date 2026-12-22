@@ -20,7 +20,7 @@
 * tinted copy for odd sections (see styleIni[] in lexBase/lexerStyles.cpp).
 ******************************************************************************/
 #include "LexBase.h"
-#include "lexIniDg.h"
+#include "lexDgIni.h"
 %}
 
 %option  c++

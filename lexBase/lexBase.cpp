@@ -16,17 +16,17 @@ size_t find_one_not_of( const string& s, const char* sz, size_t pos ) {
 	return pos>=s.length() ? string::npos : pos;
 }
 
-void CKeywords::setText( const string& s, bool bIC ) {
+void CKeywords::setText( const string& s, bool bToLower ) {
 	if( s.empty() ) return;
 
 	size_t k1 = 0;
 	while( true ) {
 		size_t k2 = find_one_of(s,SEPARATORS,k1);
 		if( k2==string::npos ) {
-			st.insert( bIC ? toLowerVal(s.substr(k1)) : s.substr(k1) );
+			st.insert( bToLower ? toLowerVal(s.substr(k1)) : s.substr(k1) );
 			break;
 		} else {
-			st.insert( bIC ? toLowerVal(s.substr(k1,k2-k1)) : s.substr(k1,k2-k1) );
+			st.insert( bToLower ? toLowerVal(s.substr(k1,k2-k1)) : s.substr(k1,k2-k1) );
 			k1 = find_one_not_of(s,SEPARATORS,k2+1);
 			if( k1==string::npos )
 				break;

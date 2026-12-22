@@ -52,7 +52,7 @@ SYMB	[-+*/%&|^<>=!:.,;~@\\]
 
 static CKeywords kwPython( "False None True and as assert async await break class continue def del elif else except "
 	"finally for from global if import in is lambda nonlocal not or pass raise return try "
-	"while with yield", true );
+	"while with yield" );
 static CKeywords kwBuiltin( // functions and types
 	"abs aiter all anext any ascii bin bool breakpoint bytearray bytes callable chr classmethod "
 	"compile complex delattr dict dir divmod enumerate eval exec filter float format frozenset "
@@ -71,7 +71,7 @@ static CKeywords kwBuiltin( // functions and types
 	"RecursionError ReferenceError RuntimeError StopAsyncIteration StopIteration SyntaxError "
 	"SystemError SystemExit TabError TimeoutError TypeError UnboundLocalError UnicodeDecodeError "
 	"UnicodeEncodeError UnicodeError ValueError ZeroDivisionError IOError EnvironmentError "
-	"Warning DeprecationWarning RuntimeWarning UserWarning", true );
+	"Warning DeprecationWarning RuntimeWarning UserWarning" );
 %}
 
 %%

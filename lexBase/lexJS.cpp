@@ -214,14 +214,14 @@ bool isJSReserved( const char* sz ) {
 	static CKeywords kw( "await break case catch class const continue debugger default delete do else "
 		"export extends false finally for function if import in instanceof let new null "
 		"return super switch this throw true try typeof var void while with yield "
-		"enum", true );
+		"enum" );
 	return kw.is(sz);
 }
 
 /* keywords only before a name, * # [ { or a string: get size(), static #x, for( k of arr ), from "x"
    - else names: { get: 1 }, obj.get(), let of = 1 */
 bool isJSContextKeyword( const char* sz ) {
-	static CKeywords kw( "async as from get of set static", true );
+	static CKeywords kw( "async as from get of set static" );
 	return kw.is(sz);
 }
 
@@ -236,13 +236,13 @@ bool isJSGlobal( const char* sz ) {
 		"localStorage sessionStorage process module exports require __dirname __filename "
 		"decodeURI decodeURIComponent encodeURI encodeURIComponent eval isFinite isNaN "
 		"parseFloat parseInt setTimeout setInterval clearTimeout clearInterval "
-		"queueMicrotask structuredClone fetch alert confirm prompt", true );
+		"queueMicrotask structuredClone fetch alert confirm prompt" );
 	return kw.is(sz);
 }
 
 /* the regular expression is allowed after these keywords - else after a word it divides */
 bool isJSBeforeValue( const char* sz ) {
-	static CKeywords kw( "return typeof instanceof in of new delete void throw case do else yield await", true );
+	static CKeywords kw( "return typeof instanceof in of new delete void throw case do else yield await" );
 	return kw.is(sz);
 }
 
