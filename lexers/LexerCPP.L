@@ -25,7 +25,7 @@ SYMB	[<>(){}\[\]+\-*=&|~`\/\\,.:;!$?%]
 bool isCppKeyword( const char* text, int lang ) {
 	switch( lang ) {
 		case 1: { static CKeywords kw("TXT_CPP_KW"); return kw.is(text); }
-		case 2: { static CKeywords kw("TXT_C_KW"); return kw.is(text); }
+		case 2: { static CKeywords kw("__stdcall __declspec __cdecl __uuidof __fastcall __published __property bool char int long float double unsigned void __int8 __int16 __int32 __int64 true false break const case continue do default dynamic_cast else enum extern explicit friend for if inline new delete namespace operator public private protected return register sizeof static struct short switch static_cast typedef this typename union using virtual while try throw catch except",true); return kw.is(text); }
 		case 3: { static CKeywords kw("TXT_CS_KW"); return kw.is(text); }
 		case 4: { static CKeywords kw("TXT_IDL_KW"); return kw.is(text); }
 		case 5: { static CKeywords kw("TXT_RC_KW"); return kw.is(text); }

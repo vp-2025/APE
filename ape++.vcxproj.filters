@@ -686,9 +686,4 @@
       <Filter>lexers\L</Filter>
     </CustomBuild>
   </ItemGroup>
-  <ItemGroup>
-    <Text Include="res\c_kw.txt">
-      <Filter>Resource Files\txt</Filter>
-    </Text>
-  </ItemGroup>
 </Project>

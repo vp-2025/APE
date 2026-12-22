@@ -238,7 +238,6 @@
     <None Include="res\rc_kw.txt" />
     <None Include="res\sql_kw.txt" />
     <None Include="res\sqlFunc_kw.txt" />
-    <Text Include="res\c_kw.txt" />
     <CustomBuild Include="lexers\LexerBATCH.L">
       <Message Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Building lexer from %(Filename)</Message>
       <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">flex -Sflex\flexLexer.skl -o%(RootDir)%(Directory)%(Filename).cpp %(RootDir)%(Directory)%(Filename).L

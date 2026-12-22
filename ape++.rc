@@ -707,8 +707,6 @@ TXT_NSIS_API            TEXT                    "res\\nsis_api.txt"
 
 TXT_CPP_KW              TEXT                    "res\\cpp_kw.txt"
 
-TXT_C_KW                TEXT                    "res\\c_kw.txt"
-
 TXT_CS_KW               TEXT                    "res\\cs_kw.txt"
 
 TXT_IDL_KW              TEXT                    "res\\idl_kw.txt"
