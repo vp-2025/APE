@@ -727,16 +727,9 @@ TXT_PLSQL_KW            TEXT                    "res\\plsql_kw.txt"
 
 TXT_SQLFUNC_KW          TEXT                    "res\\sqlfunc_kw.txt"
 
-TXT_VBS_KW              TEXT                    "res\\vbs_kw.txt"
-
 TXT_PROTO_KW            TEXT                    "res\\proto_kw.txt"
 
 TXT_MAKE_KW             TEXT                    "res\\make_kw.txt"
-
-TXT_CSS_KW              TEXT                    "res\\css_kw.txt"
-
-TXT_CSS_VAL             TEXT                    "res\\css_val.txt"
-
 
 #ifdef APSTUDIO_INVOKED
 /////////////////////////////////////////////////////////////////////////////

@@ -96,12 +96,6 @@
     <None Include="res\cs_kw.txt">
       <Filter>Resource Files\txt</Filter>
     </None>
-    <None Include="res\css_kw.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
-    <None Include="res\css_val.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
     <None Include="res\idl_kw.txt">
       <Filter>Resource Files\txt</Filter>
     </None>
@@ -133,9 +127,6 @@
       <Filter>Resource Files\txt</Filter>
     </None>
     <None Include="res\sqlFunc_kw.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
-    <None Include="res\vbs_kw.txt">
       <Filter>Resource Files\txt</Filter>
     </None>
     <None Include="ape++.rc2">

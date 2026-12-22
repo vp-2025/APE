@@ -229,8 +229,6 @@
     <None Include="res\batch_kw.txt" />
     <None Include="res\cpp_kw.txt" />
     <None Include="res\cs_kw.txt" />
-    <None Include="res\css_kw.txt" />
-    <None Include="res\css_val.txt" />
     <None Include="res\idl_kw.txt" />
     <None Include="res\java_kw.txt" />
     <None Include="res\js_api.txt" />
@@ -242,7 +240,6 @@
     <None Include="res\rc_kw.txt" />
     <None Include="res\sql_kw.txt" />
     <None Include="res\sqlFunc_kw.txt" />
-    <None Include="res\vbs_kw.txt" />
     <Text Include="res\c_kw.txt" />
     <CustomBuild Include="lexers\LexerBATCH.L">
       <Message Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Building lexer from %(Filename)</Message>
