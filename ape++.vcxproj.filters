@@ -96,9 +96,6 @@
     <None Include="res\cs_kw.txt">
       <Filter>Resource Files\txt</Filter>
     </None>
-    <None Include="res\css_api.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
     <None Include="res\css_kw.txt">
       <Filter>Resource Files\txt</Filter>
     </None>

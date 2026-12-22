@@ -73,7 +73,10 @@ REGEXP		\/([^*\/\\\[\r\n]|\\.|{RECLASS})([^\/\\\[\r\n]|\\.|{RECLASS})*\/[dgimsuy
 #define STYLE_TPL_SYMBOL		93
 #define STYLE_TPL_UNQ			94
 
-bool isHTMLKeyword( const char* pText );	// lexCSS.cpp
+bool isHTMLKeyword( const char* sz ) {
+	static CKeywordsIC htmlKW("&nbsp; &amp; &lt; &gt; &quote; &apos; &quot; &curren; &middot;",true);
+	return htmlKW.is(sz);
+}
 
 bool isCssKeyword( const char* text );
 bool isCssValue( const char* text );

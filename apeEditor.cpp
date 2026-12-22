@@ -2641,11 +2641,9 @@ void CEditor::onAutoComplete( CSciWrapper& sci )
 		sSelect = sci.GetWordFromPosition(pos,true,false,"-");
 		str = cssGetKeywordList();
 	} else
-	if( isCSSValue(sci) )
-	{
+	if( isCSSValue(sci) ) {
 		sSelect = sci.GetWordFromPosition(pos,true,false,"-");
-		string sKeyword = cssGetKeyword(sci);
-		str = cssGetValueList(sKeyword);
+		str = cssGetValueList(cssGetKeyword(sci));
 	} else
 	if( sci.Lexer()==LEX_NSIS )
 	{
@@ -2700,11 +2698,9 @@ void CEditor::onCallTip( CSciWrapper& sci )
 		string sKeyword = sci.GetWordFromPosition(pos,"-");
 		str = cssGetKeywordDesc(sKeyword);
 	} else
-	if( isCSSValue(sci) )
-	{
+	if( isCSSValue(sci) ) {
 		string sValue = sci.GetWordFromPosition(pos,"-");
-		string sKeyword = cssGetKeyword(sci);
-		str = cssGetValueDesc(sKeyword,sValue);
+		str = cssGetValueDesc(cssGetKeyword(sci), sValue);
 	} else
 	if( sci.Lexer()==LEX_NSIS )
 	{

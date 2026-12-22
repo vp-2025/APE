@@ -229,7 +229,6 @@
     <None Include="res\batch_kw.txt" />
     <None Include="res\cpp_kw.txt" />
     <None Include="res\cs_kw.txt" />
-    <None Include="res\css_api.txt" />
     <None Include="res\css_kw.txt" />
     <None Include="res\css_val.txt" />
     <None Include="res\idl_kw.txt" />

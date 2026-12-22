@@ -27,7 +27,7 @@ SQSTR	'([^'\r\n]|'')*'
 INT		[-+]?([0-9][0-9_]*|0x[0-9a-fA-F_]+|0o[0-7_]+|0b[01_]+)
 FLOAT	([-+]?[0-9][0-9_]*)?\.[0-9_]+([eE][-+]?[0-9]+)?|[-+]?[0-9][0-9_]*\.?[eE][-+]?[0-9]+|[-+]?[0-9][0-9_]*\.|[-+]?\.(inf|Inf|INF)|\.(nan|NaN|NAN)
 DATE	[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}(([Tt]|{WS}+)[0-9]{1,2}:[0-9]{2}:[0-9]{2}(\.[0-9]*)?({WS}*(Z|[-+][0-9]{1,2}(:[0-9]{2})?))?)?
-KW		(true|True|TRUE|false|False|FALSE|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF|null|Null|NULL|~)
+KW		(true|True|TRUE|false|False|FALSE|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF|null|Null|NULL|~|always)
 
 %{
 /* style ids - keep in sync with styleYAML[] in lexBase/lexerStyles.cpp */

@@ -737,8 +737,6 @@ TXT_CSS_KW              TEXT                    "res\\css_kw.txt"
 
 TXT_CSS_VAL             TEXT                    "res\\css_val.txt"
 
-TXT_CSS_API             TEXT                    "res\\css_api.txt"
-
 
 #ifdef APSTUDIO_INVOKED
 /////////////////////////////////////////////////////////////////////////////
