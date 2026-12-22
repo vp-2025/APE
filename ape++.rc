@@ -717,8 +717,6 @@ TXT_RC_KW               TEXT                    "res\\rc_kw.txt"
 
 TXT_JAVA_KW             TEXT                    "res\\java_kw.txt"
 
-TXT_BATCH_KW            TEXT                    "res\\batch_kw.txt"
-
 TXT_PASCAL_KW           TEXT                    "res\\pascal_kw.txt"
 
 TXT_SQL_KW              TEXT                    "res\\sql_kw.txt"

@@ -87,9 +87,6 @@
     <None Include="res\apeLng.txt">
       <Filter>Resource Files\txt</Filter>
     </None>
-    <None Include="res\batch_kw.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
     <None Include="res\cpp_kw.txt">
       <Filter>Resource Files\txt</Filter>
     </None>

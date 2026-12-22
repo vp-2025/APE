@@ -20,7 +20,7 @@ WORD	{SWC}{WWC}*
 %{
 
 bool isBatchKeyword( const char* text ) {
-	static CKeywordsIC kw("TXT_BATCH_KW");
+	static CKeywordsIC kw("copy call cd del dir exist if else mkdir move not rename rm set nul errorlevel echo goto",true);
 	return kw.is(text); 
 }
 

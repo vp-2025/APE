@@ -226,7 +226,6 @@
     <None Include="res\toolbar_wnd.bmp" />
     <None Include="res\wincmd.ico" />
     <None Include="res\apeLng.txt" />
-    <None Include="res\batch_kw.txt" />
     <None Include="res\cpp_kw.txt" />
     <None Include="res\cs_kw.txt" />
     <None Include="res\idl_kw.txt" />
