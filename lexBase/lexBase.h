@@ -229,14 +229,14 @@ protected:
     void setText(const string& s, bool bIC);
 public:
     CKeywords() {}
-    CKeywords(const char* szResID) { setText(LoadTextFromResource(szResID), false); }
+//    CKeywords(const char* szResID) { setText(LoadTextFromResource(szResID), false); }
     CKeywords(const char* szText, bool) { setText(szText, false); }
     virtual bool is(const char* szText) { return st.find(szText) != st.end(); }
 };
 
 class CKeywordsIC : public CKeywords {
 public:
-    CKeywordsIC(const char* szResID) { setText(LoadTextFromResource(szResID), true); }
+//    CKeywordsIC(const char* szResID) { setText(LoadTextFromResource(szResID), true); }
     CKeywordsIC(const char* szText, bool) { setText(szText, true); }
     bool is(const char* szText) override { return st.find(toLowerVal(szText)) != st.end(); }
 };

@@ -73,8 +73,7 @@ PH		\{[^ \t\r\n{}"`]+\}
 	bool matcherDef = false;	// the line starts with "@name": the next token is a matcher type
 	bool importLine = false;	// the line starts with "import": the next token is a snippet
 
-	static CKeywords kwDirective(
-		// directives
+	static CKeywords kwDirective( // directives
 		"abort acme_server basic_auth basicauth bind copy_response copy_response_headers "
 		"encode error file_server forward_auth fs handle handle_errors handle_path header "
 		"import intercept invoke log log_append log_name log_skip map method metrics "
@@ -87,8 +86,7 @@ PH		\{[^ \t\r\n{}"`]+\}
 		"skip_install_trust acme_ca acme_ca_root acme_eab acme_dns dns ech on_demand_tls "
 		"key_type cert_issuer ocsp_stapling preferred_chains servers pki events filesystem "
 		"cert_lifetime renewal_window_ratio", true );
-	static CKeywords kwMatcher(
-		"client_ip expression file header header_regexp host method not path path_regexp "
+	static CKeywords kwMatcher( "client_ip expression file header header_regexp host method not path path_regexp "
 		"protocol query remote_ip vars vars_regexp", true );
 
 	auto hashOf = []( const char* p, int n ) {

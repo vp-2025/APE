@@ -57,8 +57,7 @@ REGEXP	\/([^*\/\\\[\r\n]|\\.|{RECLASS})([^\/\\\[\r\n]|\\.|{RECLASS})*\/[dgimsuyv
 #define STYLE_SUBST			12
 #define STYLE_FUNCTION		16		// name(
 
-static CKeywords kwTS(
-	// JavaScript
+static CKeywords kwTS( // JavaScript
 	"async await break case catch class const continue debugger default delete do else "
 	"export extends false finally for function if import in instanceof let new null of "
 	"return static super switch this throw true try typeof var void while with yield "
@@ -66,8 +65,7 @@ static CKeywords kwTS(
 	"abstract accessor as asserts declare enum get implements infer interface is keyof "
 	"module namespace out override package private protected public readonly require "
 	"satisfies set type unique", true );
-static CKeywords kwType(
-	// the built-in types
+static CKeywords kwType( // the built-in types
 	"any bigint boolean never number object string symbol undefined unknown void "
 	// the utility types
 	"Awaited Capitalize ConstructorParameters Exclude Extract InstanceType Lowercase "
@@ -83,8 +81,7 @@ static CKeywords kwType(
 	"console document globalThis window process module exports", true );
 
 /* the regular expression is allowed after these keywords - else after a word it divides */
-static CKeywords kwBeforeValue(
-	"return typeof instanceof in of new delete void throw case do else yield await", true );
+static CKeywords kwBeforeValue( "return typeof instanceof in of new delete void throw case do else yield await", true );
 
 /* m_stateExt: the stack of the open ${ } */
 #define SUBST_COUNT			(m_stateExt & 3)

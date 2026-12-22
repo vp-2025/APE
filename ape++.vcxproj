@@ -227,12 +227,7 @@
     <None Include="res\wincmd.ico" />
     <None Include="res\apeLng.txt" />
     <None Include="res\js_api.txt" />
-    <None Include="res\make_kw.txt" />
     <None Include="res\nsis_api.txt" />
-    <None Include="res\pascal_kw.txt" />
-    <None Include="res\plsql_kw.txt" />
-    <None Include="res\sql_kw.txt" />
-    <None Include="res\sqlFunc_kw.txt" />
     <CustomBuild Include="lexers\LexerBATCH.L">
       <Message Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Building lexer from %(Filename)</Message>
       <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">flex -Sflex\flexLexer.skl -o%(RootDir)%(Directory)%(Filename).cpp %(RootDir)%(Directory)%(Filename).L

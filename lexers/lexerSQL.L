@@ -26,14 +26,14 @@ SYMB	[@<>(){}\[\]+\-*=&|~`\/\\,.:;!$?%^]
 %{
 
 bool isSQLKeyword( const char* text, bool& bInc, bool& bDec, bool bPLSQL ) {
-	static CKeywordsIC kwSQL("TXT_SQL_KW");
+	static CKeywordsIC kwSQL("and as add alter by create commit constraint connect cascade delete drop distinct escape from foreign group go insert index into in is key like materialized not null nologging nocache or on order primary pctfree prior prompt print procedure rollback references replace select storage set start table tablespace truncate to union update using view values where with",true);
 	if( kwSQL.is(text) )
 		return true;		
-	static CKeywordsIC kwSQLFunc("TXT_SQLFUNC_KW");
+	static CKeywordsIC kwSQLFunc("avg count decode lag lead min max nvl over rpad rownum rowid round sysdate sum to_char to_date to_number trim",true);
 	if( kwSQLFunc.is(text) )
 		return true;
 	if( !bPLSQL ) return false;
-	static CKeywordsIC kwPLSQL("TXT_PLSQL_KW");
+	static CKeywordsIC kwPLSQL("begin close cursor declare end exception execute exit for fetch if is immediate loop open then when",true);
 	return kwPLSQL.is(text);	
 }
 

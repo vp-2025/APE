@@ -90,22 +90,7 @@
     <None Include="res\js_api.txt">
       <Filter>Resource Files\txt</Filter>
     </None>
-    <None Include="res\make_kw.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
     <None Include="res\nsis_api.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
-    <None Include="res\pascal_kw.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
-    <None Include="res\plsql_kw.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
-    <None Include="res\sql_kw.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
-    <None Include="res\sqlFunc_kw.txt">
       <Filter>Resource Files\txt</Filter>
     </None>
     <None Include="ape++.rc2">

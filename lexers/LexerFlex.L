@@ -92,15 +92,12 @@ SC_LIST		("*"|"^"|{NAME}(","{NAME})*)
 	int braceDepth = extra & 0xFF;			// nesting of the current { ... } action block
 	int prevState = (extra >> 8) & 0xFF;	// state to resume after a comment
 
-	static const char* pszCKeywords =
-		"auto break bool case char const continue default do double else enum extern float "
-		"for goto if inline int long register restrict return short signed sizeof static "
-		"struct switch typedef union unsigned void volatile while _Bool _Complex _Imaginary";
-	CKeywords kwC( pszCKeywords, true );
+	CKeywords kwC( "auto break bool case char const continue default do double else enum extern float "
+                    "for goto if inline int long register restrict return short signed sizeof static "
+                    "struct switch typedef union unsigned void volatile while _Bool _Complex _Imaginary", true );
 
 	// what flex itself provides to the C code of a scanner
-	static CKeywords kwFlex(
-		// variables
+	static CKeywords kwFlex( // variables
 		"yytext yyleng yyin yyout yylineno yylval yylloc yy_start yy_act yy_current_buffer "
 		// macros
 		"BEGIN REJECT INITIAL YY_START YYSTATE YY_BREAK YY_DECL YY_INPUT YY_NULL " //  ECHO

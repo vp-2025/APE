@@ -50,12 +50,10 @@ SYMB	[-+*/%&|^<>=!:.,;~@\\]
 #define DEPTH				(m_stateExt & 0xFF)
 #define CONT				0x100
 
-static CKeywords kwPython(
-	"False None True and as assert async await break class continue def del elif else except "
+static CKeywords kwPython( "False None True and as assert async await break class continue def del elif else except "
 	"finally for from global if import in is lambda nonlocal not or pass raise return try "
 	"while with yield", true );
-static CKeywords kwBuiltin(
-	// functions and types
+static CKeywords kwBuiltin( // functions and types
 	"abs aiter all anext any ascii bin bool breakpoint bytearray bytes callable chr classmethod "
 	"compile complex delattr dict dir divmod enumerate eval exec filter float format frozenset "
 	"getattr globals hasattr hash help hex id input int isinstance issubclass iter len list "

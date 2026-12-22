@@ -705,16 +705,6 @@ TXT_JS_API              TEXT                    "res\\js_api.txt"
 
 TXT_NSIS_API            TEXT                    "res\\nsis_api.txt"
 
-TXT_PASCAL_KW           TEXT                    "res\\pascal_kw.txt"
-
-TXT_SQL_KW              TEXT                    "res\\sql_kw.txt"
-
-TXT_PLSQL_KW            TEXT                    "res\\plsql_kw.txt"
-
-TXT_SQLFUNC_KW          TEXT                    "res\\sqlfunc_kw.txt"
-
-TXT_MAKE_KW             TEXT                    "res\\make_kw.txt"
-
 #ifdef APSTUDIO_INVOKED
 /////////////////////////////////////////////////////////////////////////////
 //

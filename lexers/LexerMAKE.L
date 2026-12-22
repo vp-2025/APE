@@ -21,7 +21,7 @@ WORD	{SWC}{WWC}*
 
 bool isMakeKeyword( const char* text ) 
 {
-	static CKeywordsIC kw("TXT_MAKE_KW");
+	static CKeywordsIC kw("include define ifdef ifndef ifeq ifneq else endif",true);
 	return kw.is(text); 
 }
 

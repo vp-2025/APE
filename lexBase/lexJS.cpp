@@ -211,8 +211,7 @@ bool isJSKeyword(const char* szKW) {
 /* the keyword lists of LexerJS.L and LexerXHTML.L */
 
 bool isJSReserved( const char* sz ) {
-	static CKeywords kw(
-		"await break case catch class const continue debugger default delete do else "
+	static CKeywords kw( "await break case catch class const continue debugger default delete do else "
 		"export extends false finally for function if import in instanceof let new null "
 		"return super switch this throw true try typeof var void while with yield "
 		"enum", true );
@@ -227,8 +226,7 @@ bool isJSContextKeyword( const char* sz ) {
 }
 
 bool isJSGlobal( const char* sz ) {
-	static CKeywords kw(
-		"Array ArrayBuffer AggregateError Atomics BigInt BigInt64Array BigUint64Array Boolean "
+	static CKeywords kw( "Array ArrayBuffer AggregateError Atomics BigInt BigInt64Array BigUint64Array Boolean "
 		"DataView Date Error EvalError FinalizationRegistry Float32Array Float64Array Function "
 		"Generator Infinity Int8Array Int16Array Int32Array Intl Iterator JSON Map Math NaN "
 		"Number Object Promise Proxy RangeError ReferenceError Reflect RegExp Set "
@@ -244,8 +242,7 @@ bool isJSGlobal( const char* sz ) {
 
 /* the regular expression is allowed after these keywords - else after a word it divides */
 bool isJSBeforeValue( const char* sz ) {
-	static CKeywords kw(
-		"return typeof instanceof in of new delete void throw case do else yield await", true );
+	static CKeywords kw( "return typeof instanceof in of new delete void throw case do else yield await", true );
 	return kw.is(sz);
 }
 
