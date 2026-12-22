@@ -29,7 +29,9 @@ bool isCppKeyword( const char* text, int lang ) {
 		case 3: { static CKeywords kw("TXT_CS_KW"); return kw.is(text); }
 		case 4: { static CKeywords kw("TXT_IDL_KW"); return kw.is(text); }
 		case 5: { static CKeywords kw("TXT_RC_KW"); return kw.is(text); }
-		case 6: { static CKeywords kw("TXT_JAVA_KW"); return kw.is(text); }
+		case 6: {
+		    static CKeywords kw("abstract assert boolean break byte case catch char class const continue default do double else enum extends false final finally float for goto if implements import instanceof int interface long native new null package permits private protected public record return sealed short static strictfp super switch synchronized this throw throws transient true try var void volatile while yield",true);
+		    return kw.is(text); }
 		case 7: { static CKeywords kw("TXT_PROTO_KW"); return kw.is(text); }
 	}
 	return false;

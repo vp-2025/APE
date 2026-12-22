@@ -96,9 +96,6 @@
     <None Include="res\idl_kw.txt">
       <Filter>Resource Files\txt</Filter>
     </None>
-    <None Include="res\java_kw.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
     <None Include="res\js_api.txt">
       <Filter>Resource Files\txt</Filter>
     </None>

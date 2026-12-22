@@ -229,7 +229,6 @@
     <None Include="res\cpp_kw.txt" />
     <None Include="res\cs_kw.txt" />
     <None Include="res\idl_kw.txt" />
-    <None Include="res\java_kw.txt" />
     <None Include="res\js_api.txt" />
     <None Include="res\make_kw.txt" />
     <None Include="res\nsis_api.txt" />
