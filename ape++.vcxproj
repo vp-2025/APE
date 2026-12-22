@@ -226,16 +226,11 @@
     <None Include="res\toolbar_wnd.bmp" />
     <None Include="res\wincmd.ico" />
     <None Include="res\apeLng.txt" />
-    <None Include="res\cpp_kw.txt" />
-    <None Include="res\cs_kw.txt" />
-    <None Include="res\idl_kw.txt" />
     <None Include="res\js_api.txt" />
     <None Include="res\make_kw.txt" />
     <None Include="res\nsis_api.txt" />
     <None Include="res\pascal_kw.txt" />
     <None Include="res\plsql_kw.txt" />
-    <None Include="res\proto_kw.txt" />
-    <None Include="res\rc_kw.txt" />
     <None Include="res\sql_kw.txt" />
     <None Include="res\sqlFunc_kw.txt" />
     <CustomBuild Include="lexers\LexerBATCH.L">

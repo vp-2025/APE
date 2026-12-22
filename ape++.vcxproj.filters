@@ -87,15 +87,6 @@
     <None Include="res\apeLng.txt">
       <Filter>Resource Files\txt</Filter>
     </None>
-    <None Include="res\cpp_kw.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
-    <None Include="res\cs_kw.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
-    <None Include="res\idl_kw.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
     <None Include="res\js_api.txt">
       <Filter>Resource Files\txt</Filter>
     </None>
@@ -109,12 +100,6 @@
       <Filter>Resource Files\txt</Filter>
     </None>
     <None Include="res\plsql_kw.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
-    <None Include="res\proto_kw.txt">
-      <Filter>Resource Files\txt</Filter>
-    </None>
-    <None Include="res\rc_kw.txt">
       <Filter>Resource Files\txt</Filter>
     </None>
     <None Include="res\sql_kw.txt">
