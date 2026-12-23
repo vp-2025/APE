@@ -48,12 +48,10 @@ VARS	(%[A-Za-z_#$@][^%\r\n]*%|%(~[A-Za-z]*(\$[A-Za-z_]+:)?)?[0-9]|%\*|%%(~[A-Za-
 #define DEPTH				(m_stateExt & 0xFF)
 #define CONT				0x100
 
-static CKeywordsIC kwCommand(
-	"assoc break call cd chdir cls color copy date del dir dpath echo endlocal erase exit "
+static CKeywordsIC kwCommand("assoc break call cd chdir cls color copy date del dir dpath echo endlocal erase exit "
 	"for ftype goto if keys md mkdir mklink move path pause popd prompt pushd rd rem ren "
 	"rename rmdir set setlocal shift start time title type ver verify vol" );
-static CKeywordsIC kwKeyword(
-	"else do in not exist defined errorlevel cmdextversion equ neq lss leq gtr geq "
+static CKeywordsIC kwKeyword("else do in not exist defined errorlevel cmdextversion equ neq lss leq gtr geq "
 	"nul con prn aux enabledelayedexpansion disabledelayedexpansion enableextensions "
 	"disableextensions" );
 %}

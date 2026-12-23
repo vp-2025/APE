@@ -82,6 +82,25 @@ SC_LIST		("*"|"^"|{NAME}(","{NAME})*)
 	if( yyleng > 0 && yytext[yyleng-1] == '\n' ) \
 		m_pStyler->SetLineState( m_foldLine, LINE_STATE ); \
 	break;
+
+static CKeywords kwC( "auto break bool case char const continue default do double else enum extern float "
+                "for goto if inline int long register restrict return short signed sizeof static "
+                "struct switch typedef union unsigned void volatile while _Bool _Complex _Imaginary" );
+
+// what flex itself provides to the C code of a scanner
+static CKeywords kwFlex( // variables
+    "yytext yyleng yyin yyout yylineno yylval yylloc yy_start yy_act yy_current_buffer "
+    // macros
+    "BEGIN REJECT INITIAL YY_START YYSTATE YY_BREAK YY_DECL YY_INPUT YY_NULL " //  ECHO
+    "YY_USER_ACTION YY_USER_INIT YY_FATAL_ERROR YY_CURRENT_BUFFER YY_BUFFER_STATE "
+    "YY_BUF_SIZE YY_AT_BOL YY_RULE_SETUP YY_EXIT_FAILURE yyFlexLexer yyterminate "
+    // functions
+    "yyless yymore yylex yywrap yyrestart unput input yyinput yyunput "
+    "yy_push_state yy_pop_state yy_top_state yy_set_bol yy_set_interactive "
+    "yy_create_buffer yy_delete_buffer yy_flush_buffer yy_switch_to_buffer "
+    "yy_scan_string yy_scan_bytes yy_scan_buffer yypush_buffer_state yypop_buffer_state "
+    "yyalloc yyrealloc yyfree yyget_text yyget_leng yyget_in yyget_out yyget_lineno "
+    "yyset_in yyset_out yyset_lineno" );
 %}
 
 %%
@@ -91,25 +110,6 @@ SC_LIST		("*"|"^"|{NAME}(","{NAME})*)
 	yy_start &= 0xFF;						// the DFA only understands the start condition
 	int braceDepth = extra & 0xFF;			// nesting of the current { ... } action block
 	int prevState = (extra >> 8) & 0xFF;	// state to resume after a comment
-
-	CKeywords kwC( "auto break bool case char const continue default do double else enum extern float "
-                    "for goto if inline int long register restrict return short signed sizeof static "
-                    "struct switch typedef union unsigned void volatile while _Bool _Complex _Imaginary" );
-
-	// what flex itself provides to the C code of a scanner
-	static CKeywords kwFlex( // variables
-		"yytext yyleng yyin yyout yylineno yylval yylloc yy_start yy_act yy_current_buffer "
-		// macros
-		"BEGIN REJECT INITIAL YY_START YYSTATE YY_BREAK YY_DECL YY_INPUT YY_NULL " //  ECHO
-		"YY_USER_ACTION YY_USER_INIT YY_FATAL_ERROR YY_CURRENT_BUFFER YY_BUFFER_STATE "
-		"YY_BUF_SIZE YY_AT_BOL YY_RULE_SETUP YY_EXIT_FAILURE yyFlexLexer yyterminate "
-		// functions
-		"yyless yymore yylex yywrap yyrestart unput input yyinput yyunput "
-		"yy_push_state yy_pop_state yy_top_state yy_set_bol yy_set_interactive "
-		"yy_create_buffer yy_delete_buffer yy_flush_buffer yy_switch_to_buffer "
-		"yy_scan_string yy_scan_bytes yy_scan_buffer yypush_buffer_state yypop_buffer_state "
-		"yyalloc yyrealloc yyfree yyget_text yyget_leng yyget_in yyget_out yyget_lineno "
-		"yyset_in yyset_out yyset_lineno" );
 %}
 
  /*************************************************************************************/

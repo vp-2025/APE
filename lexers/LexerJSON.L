@@ -52,13 +52,14 @@ WORD	{SWC}{WWC}*
 	if( yyleng > 0 && yytext[yyleng-1] == '\n' ) \
 		m_pStyler->SetLineState( m_foldLine, LINE_STATE ); \
 	break;
+
+static CKeywords kwJSON( "true false null NaN Infinity" );
+
 %}
 
 %%
 
 %{
-	static CKeywords kwJSON( "true false null NaN Infinity" );
-
 	// a key may follow "{" or "," only - set by every token but comments and spaces
 	bool bNoKey = (yy_start & 0x100) != 0;
 	yy_start &= 0xFF;						// the DFA only understands the start condition

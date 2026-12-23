@@ -59,6 +59,23 @@ PH		\{[^ \t\r\n{}"`]+\}
 	if( yyleng > 0 && yytext[yyleng-1] == '\n' ) \
 		m_pStyler->SetLineState( m_foldLine, LINE_STATE ); \
 	break;
+
+static CKeywords kwDirective( // directives
+    "abort acme_server basic_auth basicauth bind copy_response copy_response_headers "
+    "encode error file_server forward_auth fs handle handle_errors handle_path header "
+    "import intercept invoke log log_append log_name log_skip map method metrics "
+    "php_fastcgi push redir request_body request_header respond reverse_proxy rewrite "
+    "root route skip_log templates tls tracing try_files uri vars "
+    // global options
+    "debug http_port https_port default_bind order storage storage_check "
+    "storage_clean_interval renew_interval ocsp_interval admin persist_config "
+    "grace_period shutdown_delay auto_https email default_sni fallback_sni local_certs "
+    "skip_install_trust acme_ca acme_ca_root acme_eab acme_dns dns ech on_demand_tls "
+    "key_type cert_issuer ocsp_stapling preferred_chains servers pki events filesystem "
+    "cert_lifetime renewal_window_ratio" );
+static CKeywords kwMatcher( "client_ip expression file header header_regexp host method not path path_regexp "
+    "protocol query remote_ip vars vars_regexp" );
+
 %}
 
 %%
@@ -72,22 +89,6 @@ PH		\{[^ \t\r\n{}"`]+\}
 	bool prevWS = true;			// a new token starts here (line start or after a space)
 	bool matcherDef = false;	// the line starts with "@name": the next token is a matcher type
 	bool importLine = false;	// the line starts with "import": the next token is a snippet
-
-	static CKeywords kwDirective( // directives
-		"abort acme_server basic_auth basicauth bind copy_response copy_response_headers "
-		"encode error file_server forward_auth fs handle handle_errors handle_path header "
-		"import intercept invoke log log_append log_name log_skip map method metrics "
-		"php_fastcgi push redir request_body request_header respond reverse_proxy rewrite "
-		"root route skip_log templates tls tracing try_files uri vars "
-		// global options
-		"debug http_port https_port default_bind order storage storage_check "
-		"storage_clean_interval renew_interval ocsp_interval admin persist_config "
-		"grace_period shutdown_delay auto_https email default_sni fallback_sni local_certs "
-		"skip_install_trust acme_ca acme_ca_root acme_eab acme_dns dns ech on_demand_tls "
-		"key_type cert_issuer ocsp_stapling preferred_chains servers pki events filesystem "
-		"cert_lifetime renewal_window_ratio" );
-	static CKeywords kwMatcher( "client_ip expression file header header_regexp host method not path path_regexp "
-		"protocol query remote_ip vars vars_regexp" );
 
 	auto hashOf = []( const char* p, int n ) {
 		unsigned h = 0;
