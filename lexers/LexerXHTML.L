@@ -56,30 +56,13 @@ REGEXP		\/([^*\/\\\[\r\n]|\\.|{RECLASS})([^\/\\\[\r\n]|\\.|{RECLASS})*\/[dgimsuy
 
 %{
 
-/* style ids must match styleHTML in lexerStyles.cpp, the HTML / CSS / JS ones are from stylesXHTML.h */
-#define STYLE_TPL				80	// parent: the background
-#define STYLE_TPL_TEXT			81
-#define STYLE_TPL_DELIM			82	// {{ }} {{- -}}
-#define STYLE_TPL_KW			83
-#define STYLE_TPL_BUILTIN		84
-#define STYLE_TPL_FUNC			85
-#define STYLE_TPL_VAR			86	// $x
-#define STYLE_TPL_FIELD			87	// .Name
-#define STYLE_TPL_STRING		88
-#define STYLE_TPL_RAWSTRING		89
-#define STYLE_TPL_CHAR			90
-#define STYLE_TPL_NUMBER		91
-#define STYLE_TPL_COMMENT		92
-#define STYLE_TPL_SYMBOL		93
-#define STYLE_TPL_UNQ			94
-
 bool isHTMLKeyword( const char* sz ) {
 	static CKeywordsIC htmlKW("&nbsp; &amp; &lt; &gt; &quote; &apos; &quot; &curren; &middot;");
 	return htmlKW.is(sz);
 }
 
-bool isCssKeyword( const char* text );
-bool isCssValue( const char* text );
+#include "lexCSS.h"
+#include "lexJS.h"
 
 /* m_stateExt (saved in the line state):
 	bits 0-5:	CSS: the {} depth
@@ -98,13 +81,6 @@ bool isCssValue( const char* text );
 // {{...}}: keep the CSS bits of m_stateExt, the state to return to in bits 9-14
 #define TPL_ENTER()			m_stateExt = (m_stateExt & 0x1FF) | (YY_START << 9)
 #define TPL_RET_STATE		((m_stateExt >> 9) & 0x3F)
-
-/* JS: lexJS.cpp */
-bool isJSKeyword( const char* szKW );			// the objects of js_api.txt
-bool isJSReserved( const char* sz );			// await break case ...
-bool isJSContextKeyword( const char* sz );	// async as from get of set static: keywords only before a name
-bool isJSGlobal( const char* sz );			// Array Math JSON console document ...
-bool isJSBeforeValue( const char* sz );		// return typeof ...: a regular expression can follow
 
 /* JS: the stack of the open ${ } - the count in bits 0-1, the brace depth inside each level in 3 bits */
 #define SUBST_COUNT			(m_stateExt & 3)

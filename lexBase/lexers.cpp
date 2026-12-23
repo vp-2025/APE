@@ -59,13 +59,7 @@ typedef  CSciLexer<conf_FlexLexer>	CLexerConf;
 #define  yyFlexLexer	ini_FlexLexer
 #include "FlexLexer.h"
 typedef  CSciLexer<ini_FlexLexer>	CLexerIni;
-/*
-#undef	yyFlexLexerOnce
-#undef   yyFlexLexer
-#define  yyFlexLexer	txt_FlexLexer
-#include "FlexLexer.h"
-typedef  CSciLexer<txt_FlexLexer>	CLexerTxt;
-*/
+
 #undef	yyFlexLexerOnce
 #undef   yyFlexLexer
 #define  yyFlexLexer	sql_FlexLexer

@@ -1,19 +1,20 @@
 #pragma once
 
-#define STYLE_TEXT				0
-#define STYLE_KW				1
-#define	STYLE_SYMBOL			2	// <>&=;\/
-#define STYLE_COMMENT			3	// <!--...-->
-#define STYLE_TAG_NAME			4
-#define STYLE_TAG_ATTR			5
-#define STYLE_TAG_STRING		6	// "..."
-#define STYLE_TAG_STRING2		13	// "..."
-#define STYLE_TAG_HTMX			14	// hx-get, hx-on:click, data-hx-vals ...
-#define STYLE_TAG_NUMBER		7	// "..."
-#define STYLE_TAG_TEXT			8
-#define STYLE_UNDEF				9
-#define STYLE_STRING_UNQ		12
-
+// HTML
+#define STYLE_HTML              1
+#define STYLE_TEXT				2
+#define STYLE_KW				3
+#define	STYLE_SYMBOL			4	// <>&=;\/
+#define STYLE_COMMENT			5	// <!--...-->
+#define STYLE_TAG_NAME			6
+#define STYLE_TAG_ATTR			7
+#define STYLE_TAG_HTMX			8	// htmx-attr
+#define STYLE_TAG_STRING		9	// tag string
+#define STYLE_TAG_STRING2		10	// tag char
+#define STYLE_TAG_NUMBER		11	// "..."
+#define STYLE_TAG_TEXT			12
+#define STYLE_UNDEF				13
+#define STYLE_STRING_UNQ		14
 // CSS
 #define STYLE_CSS				40
 #define STYLE_CSS_COMMENT		41
@@ -35,7 +36,6 @@
 #define STYLE_CSS_IMPORTANT		57	// !important
 #define STYLE_CSS_VAR			58	// --custom-property
 #define STYLE_CSS_URL			59	// unquoted url(...)
-
 // JS
 #define STYLE_JS			    60
 #define STYLE_JS_KW			    61
@@ -54,6 +54,22 @@
 #define STYLE_JS_DOCCOMMENT	    74	// /** */
 #define STYLE_JS_DOCTAG		    75	// @param in /** */
 #define STYLE_JS_FUNCTION	    76	// name(
+// Template
+#define STYLE_TPL				80	// parent: the background
+#define STYLE_TPL_TEXT			81
+#define STYLE_TPL_DELIM			82	// {{ }} {{- -}}
+#define STYLE_TPL_KW			83
+#define STYLE_TPL_BUILTIN		84
+#define STYLE_TPL_FUNC			85
+#define STYLE_TPL_VAR			86	// $x
+#define STYLE_TPL_FIELD			87	// .Name
+#define STYLE_TPL_STRING		88
+#define STYLE_TPL_RAWSTRING		89
+#define STYLE_TPL_CHAR			90
+#define STYLE_TPL_NUMBER		91
+#define STYLE_TPL_COMMENT		92
+#define STYLE_TPL_SYMBOL		93
+#define STYLE_TPL_UNQ			94
 
 inline bool isHtmlJSStyle( int style ) {
     return (style>=STYLE_JS && style<=STYLE_JS_FUNCTION);

@@ -1314,7 +1314,6 @@ struct CTplItem {
 };
 
 static void parseTpl( CSciWrapper& sci, vector<CTplItem>& v ) {
-	const int STYLE_TPL_DELIM = 82; // LexerXHTML.L: {{ }} {{- -}}
 	int len = sci.GetTextLength();
 	sci.ColorizeTo( len );
 	const string text = sci.GetTextRange( 0, len );
