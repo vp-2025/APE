@@ -2,10 +2,12 @@
 
 #include "sci.h"
 #include "styleFonts.h"
+#include <map>
 #include <set>
 
 // Table: the current file as a table, View > Table; a list view at the bottom of the main window, above the search results
 // every line of the file is a row, the cells are separated by \t, ';', ',' (auto-detected or chosen) or spaces/tabs (chosen only: a run of them is one separator, leading/trailing ones are ignored)
+// .htpasswd, .htgroups: the first separator of a line is ':', the next ones are ';' (the separator ':'); it is their "Auto"
 // the first line can be the names of the columns (the popup menu, per file): it is the header then, not a row;
 // so a row (an item of the list) is the line row+m_first; the public methods take/return lines, except selRow()
 // "quoted" cells can contain the separator, "" is a quote
@@ -30,6 +32,8 @@ private:
 	int m_rows{};         // the items of the list: the lines without the header line
 	int m_first{};        // 1: the first line is the header, the item i is the line i+1
 	std::set<HWND> m_headerLine; // the editors, whose first line is the header
+	std::map<HWND, int> m_fileSep; // the separator chosen per file, other files are not affected: sepSpace; any one for a colon file
+	bool m_bColonFile{};  // the current file is .htpasswd/.htgroups: Auto is ':', then ';'
 	bool m_bFilling{};
 	// the styles of the editor, read when first used; cleared by Fill() and applyTheme()
 	struct CAttr { bool bInit; COLORREF fore, back; bool bBack; int font; } m_attrs[256]{};
@@ -56,7 +60,7 @@ public:
 	static int SplitterH() { return g_dpi.scale(5); }
 	int m_height{200};      // with the splitter
 	bool m_bVisible{};      // View > Table; it is shown only if there is an editor
-	int m_sepMode{sepAuto}; // the popup menu of the table
+	int m_sepMode{sepAuto}; // the popup menu of the table, for all files but the colon ones; never sepSpace: see sepMode()
 
 	static char DetectSep(CSciWrapper& sci);
 	static void Split(const string& s, char sep, vector<CCell>& cells);
@@ -66,6 +70,8 @@ public:
 	const CListCtrl& list() const { return m_list; }
 	HWND hSci() const { return m_hSci; }
 	char sep() const { return m_sep; }
+	int sepMode() const; // of the current file
+	void SetSepMode(int mode); // sepSpace or a colon file: for the current file only; then Fill()
 	bool hasFocus() const { return m_list.hasFocus(); }
 	bool isFilling() const { return m_bFilling; }
 	void Show(bool bShow) const;
@@ -73,7 +79,7 @@ public:
 	void Move(int x, int y, int w, int h) const;
 	void applyTheme();
 
-	void Fill(CSciWrapper& sci); // the columns and the row count, the cells are read when shown
+	void Fill(CSciWrapper& sci, bool bColonFile); // the columns and the row count, the cells are read when shown
 	void Clear();
 	void onSciClosed(HWND hSci);
 	// the cell of the line and the byte offset in the line (-1: the column is kept), scrolled into view; the editor is not moved

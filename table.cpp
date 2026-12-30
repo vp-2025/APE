@@ -2,7 +2,6 @@
 #include "table.h"
 #include "theme.h"
 #include "shared/platform.h"
-#include <map>
 
 void CTable::Create(HWND hParent, HFONT hFont) {
 	m_list.CreateEx(hParent, WS_CHILD | WS_TABSTOP | LVS_REPORT | LVS_OWNERDATA | LVS_SINGLESEL | LVS_SHOWSELALWAYS,
@@ -38,11 +37,13 @@ void CTable::applyTheme() {
 // the cells
 
 // "a";b;"c""d";;e -> [a] [b] [c""d] [] [e]: a quoted cell is without its quotes, "" stays in the text
+// sep ':': only the first separator is ':', the next ones are ';': a:b:c;d -> [a] [b:c] [d]
 // sep ' ': spaces and tabs, a run of them is one separator, the leading/trailing ones are ignored: " a \t b " -> [a] [b]
 static void splitBuf(const char* s, int len, char sep, vector<CTable::CCell>& cells) {
 	cells.clear();
 	bool bSpace = sep == ' ';
-	auto isSep = [=](char c) { return bSpace ? c == ' ' || c == '\t' : c == sep; };
+	bool bColon = sep == ':';
+	auto isSep = [&](char c) { return bSpace ? c == ' ' || c == '\t' : c == sep; };
 	int i = 0;
 	if( bSpace )
 		while( i < len && isSep(s[i]) )
@@ -64,6 +65,8 @@ static void splitBuf(const char* s, int len, char sep, vector<CTable::CCell>& ce
 		if( i >= len )
 			break;
 		i++; // the separator: there is one more cell, also an empty one at the end
+		if( bColon )
+			sep = ';';
 		if( bSpace ) {
 			while( i < len && isSep(s[i]) )
 				i++;
@@ -152,6 +155,7 @@ const vector<CTable::CCell>& CTable::cells(int line, string* pText) {
 void CTable::Clear() {
 	m_bFilling = true;
 	m_hSci = nullptr;
+	m_bColonFile = false;
 	m_rows = 0;
 	m_cacheLine = -1;
 	m_list.SetItemCountEx(0);
@@ -162,8 +166,27 @@ void CTable::Clear() {
 
 void CTable::onSciClosed(HWND hSci) {
 	m_headerLine.erase(hSci);
+	m_fileSep.erase(hSci);
 	if( hSci == m_hSci )
 		Clear();
+}
+
+int CTable::sepMode() const {
+	auto it = m_fileSep.find(m_hSci);
+	if( it != m_fileSep.end() )
+		return it->second;
+	return m_bColonFile ? (int)sepAuto : m_sepMode;
+}
+
+void CTable::SetSepMode(int mode) {
+	if( mode == sepSpace || (m_bColonFile && mode != sepAuto) ) {
+		if( m_hSci )
+			m_fileSep[m_hSci] = mode;
+		return;
+	}
+	m_fileSep.erase(m_hSci);
+	if( !m_bColonFile )
+		m_sepMode = mode;
 }
 
 wstring CTable::columnName(int col) {
@@ -184,14 +207,16 @@ wstring CTable::columnName(int col) {
 	return to_wstring(col + 1);
 }
 
-void CTable::Fill(CSciWrapper& sci) {
+void CTable::Fill(CSciWrapper& sci, bool bColonFile) {
 	m_bFilling = true;
 	bool bNewFile = sci.hWnd() != m_hSci;
 	memset(m_attrs, 0, sizeof(m_attrs)); // another file, another lexer; or the Colors are changed
 	m_hSci = sci.hWnd();
+	m_bColonFile = bColonFile;
 	m_bAnsi = sci.getEncoding() == encAnsi;
 	static constexpr char seps[] = {0, '\t', ';', ',', ' '};
-	char sep = m_sepMode == sepAuto ? DetectSep(sci) : seps[m_sepMode];
+	int mode = sepMode();
+	char sep = mode != sepAuto ? seps[mode] : m_bColonFile ? ':' : DetectSep(sci);
 	bool bNewSep = sep != m_sep;
 	m_sep = sep;
 	m_cacheLine = -1;

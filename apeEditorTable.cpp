@@ -17,7 +17,12 @@ void CEditor::ShowTable( bool bShow ) {
 
 bool CEditor::isTableFile( const string& sFile ) {
 	string sExt = ExtractFileExt( sFile );
-	return equalsToIC(sExt, "csv") || equalsToIC(sExt, "tsv") || equalsToIC(sExt, "tab");
+	return equalsToIC(sExt, "csv") || equalsToIC(sExt, "tsv") || equalsToIC(sExt, "tab") || isColonFile(sFile);
+}
+
+bool CEditor::isColonFile( const string& sFile ) {
+	string sExt = ExtractFileExt( sFile );
+	return equalsToIC(sExt, "htpasswd") || equalsToIC(sExt, "htgroups") || equalsToIC(sExt, "htemails");
 }
 
 void CEditor::AutoShowTable( const CTabPage& page ) {
@@ -76,7 +81,7 @@ void CEditor::FillTable() {
 		m_table.Clear();
 		return;
 	}
-	m_table.Fill( pPage->sci );
+	m_table.Fill( pPage->sci, isColonFile(pPage->sFile) );
 	int line = pPage->sci.GetCurrentLine();
 	m_table.SelectCell( line, pPage->sci.GetCurrentPos()-pPage->sci.PositionFromLine(line) );
 }
@@ -146,12 +151,12 @@ void CEditor::onTableGoto( int row, int col, bool bFocus ) {
 
 void CEditor::onPopupTable( int x, int y ) {
 	if (x == -1 && y == -1) m_table.PopupPoint(x, y); // from the keyboard: under the focused row
-	static const wchar_t* sepNames[] = { L"Tab (\\t)", L"Semicolon (;)", L"Comma (,)", L"Spaces and Tabs" };
+	static const wchar_t* sepNames[] = { L"Tab (\\t)", L"Semicolon (;)", L"Comma (,)", L"Spaces and Tabs", L"Colon (:), then Semicolon (;)" }; // the last one: only as Auto
 	static const int sepIds[] = { ID_TABLE_SEP_AUTO, ID_TABLE_SEP_TAB, ID_TABLE_SEP_SEMICOLON, ID_TABLE_SEP_COMMA, ID_TABLE_SEP_SPACE }; // by CTable::CSepMode
 	char sep = m_table.sep();
 	wstring wsAuto = tr(L"Auto");
-	if( m_table.hSci() && m_table.m_sepMode==CTable::sepAuto ) // the detected one
-		wsAuto += L": " + tr(sepNames[sep=='\t' ? 0 : sep==';' ? 1 : sep==',' ? 2 : 3]);
+	if( m_table.hSci() && m_table.sepMode()==CTable::sepAuto ) // the detected one
+		wsAuto += L": " + tr(sepNames[sep=='\t' ? 0 : sep==';' ? 1 : sep==',' ? 2 : sep==':' ? 4 : 3]);
 	CMenu popup;
 	popup.Create(true);
 	popup.Append( ID_TABLE_SEP_AUTO, wsAuto.c_str() );
@@ -159,7 +164,7 @@ void CEditor::onPopupTable( int x, int y ) {
 	popup.Append( ID_TABLE_SEP_SEMICOLON, tr(sepNames[1]) );
 	popup.Append( ID_TABLE_SEP_COMMA, tr(sepNames[2]) );
 	popup.Append( ID_TABLE_SEP_SPACE, tr(sepNames[3]) );
-	popup.Check( sepIds[m_table.m_sepMode], true );
+	popup.Check( sepIds[m_table.sepMode()], true );
 	popup.AppendSeparator();
 	popup.Append( ID_TABLE_HEADERLINE, tr(L"First Line as Column Names"), m_table.hSci()!=nullptr );
 	popup.Check( ID_TABLE_HEADERLINE, m_table.isHeaderLine(m_table.hSci()) );
@@ -170,7 +175,7 @@ void CEditor::onPopupTable( int x, int y ) {
 	int cmd = popup.TrackPopup( TPM_RETURNCMD, x, y, m_hWnd );
 	switch( cmd ) {
 	case ID_TABLE_SEP_AUTO: case ID_TABLE_SEP_TAB: case ID_TABLE_SEP_SEMICOLON: case ID_TABLE_SEP_COMMA: case ID_TABLE_SEP_SPACE:
-		m_table.m_sepMode = int(std::find(std::begin(sepIds), std::end(sepIds), cmd) - std::begin(sepIds));
+		m_table.SetSepMode( int(std::find(std::begin(sepIds), std::end(sepIds), cmd) - std::begin(sepIds)) );
 		FillTable();
 		break;
 	case ID_TABLE_HEADERLINE: // for this file

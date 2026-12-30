@@ -192,7 +192,8 @@ public:
 	/////////////////////////////////////////////////////////////////
 	// table: the lines of the current file split by tab/';'/',' in a list view, under the editor: apeEditorTable.cpp
 	void ShowTable( bool bShow );	// by the user: View > Table, Escape, Hide
-	static bool isTableFile( const string& sFile );	// .csv, .tsv, .tab: the table is shown with the file
+	static bool isTableFile( const string& sFile );	// .csv, .tsv, .tab, .htpasswd, .htgroups: the table is shown with the file
+	static bool isColonFile( const string& sFile );	// .htpasswd, .htgroups: the table is split by the first ':', then by ';'
 private:
 	bool TableShown() { return m_table.m_bVisible && m_tabs.GetItemCount()>0; }	// View > Table and an editor is opened
 	void UpdateTableShown();	// shows/hides the table when the first tab is opened / the last one is closed
